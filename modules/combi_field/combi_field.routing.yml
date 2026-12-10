@@ -1,0 +1,135 @@
+combi_field.settings:
+  path: '/admin/config/combi_field'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldGeneralSettingsForm'
+    _title: 'General settings'
+  requirements:
+    _permission: 'administer combi_grp'
+
+combi_field.settings_bundles:
+  path: '/admin/config/combi_field/bundles'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldBundlesSettingsForm'
+    _title: 'Entity types & bundles'
+  requirements:
+    _permission: 'administer combi_grp'
+
+combi_field.settings_field_types:
+  path: '/admin/config/combi_field/field-types'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldSettingsForm'
+    _title: 'Allowed field types'
+  requirements:
+    _permission: 'administer combi_grp'
+
+entity.combi_field_type.collection:
+  path: '/admin/structure/combi_field'
+  defaults:
+    _entity_list: 'combi_field_type'
+    _title: 'Combi fields'
+  requirements:
+    _permission: 'administer combi_grp'
+
+entity.combi_field_type.add_form:
+  path: '/admin/structure/combi_field/add'
+  defaults:
+    _entity_form: 'combi_field_type.add'
+    _title: 'Add combi field'
+  requirements:
+    _permission: 'administer combi_grp'
+
+entity.combi_field_type.edit_form:
+  path: '/admin/structure/combi_field/{combi_field_type}'
+  defaults:
+    _entity_form: 'combi_field_type.edit'
+    _title: 'Edit combi field'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+entity.combi_field_type.delete_form:
+  path: '/admin/structure/combi_field/{combi_field_type}/delete'
+  defaults:
+    _entity_form: 'combi_field_type.delete'
+    _title: 'Delete combi field'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.manage_fields:
+  path: '/admin/structure/combi_field/{combi_field_type}/fields'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldManageFieldsForm'
+    _title: 'Manage fields'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.subfield_add:
+  path: '/admin/structure/combi_field/{combi_field_type}/fields/add'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldSubfieldForm'
+    _title: 'Add subfield'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.subfield_edit:
+  path: '/admin/structure/combi_field/{combi_field_type}/fields/{subfield}/edit'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldSubfieldForm'
+    _title: 'Edit subfield'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.subfield_delete:
+  path: '/admin/structure/combi_field/{combi_field_type}/fields/{subfield}/delete'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldSubfieldDeleteForm'
+    _title: 'Delete subfield'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.manage_form_display:
+  path: '/admin/structure/combi_field/{combi_field_type}/form-display'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldFormDisplayForm'
+    _title: 'Manage form display'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
+combi_field.manage_display:
+  path: '/admin/structure/combi_field/{combi_field_type}/display'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldDisplayForm'
+    _title: 'Manage display'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type

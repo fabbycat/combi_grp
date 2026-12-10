@@ -1,0 +1,7 @@
+name: 'Combi Field'
+type: module
+description: 'Provides reusable, configurable composite field types built on Combi Group.'
+package: 'Field types'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp

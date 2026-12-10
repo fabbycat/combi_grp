@@ -1,0 +1,10 @@
+{
+    "name": "combi_grp/combi_grp",
+    "description": "Drupal module that allows the creation of a parent field table containing child and sibling sub-field columns.",
+    "type": "drupal-module",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.5",
+        "drupal/core": "^12.0"
+    }
+}

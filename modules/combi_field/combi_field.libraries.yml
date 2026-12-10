@@ -1,0 +1,4 @@
+drupal.combi_field-icon:
+  css:
+    theme:
+      css/combi_field.icon.css: {}

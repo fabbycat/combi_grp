@@ -1,0 +1,58 @@
+php
+Date	Monday, 7 December 2026 - 21:02
+User	admin
+Location	https://ddev-drupal12.ddev.site/admin/structure/types/manage/test_combi_attach/add-field/node/field_oh?_drupal_ajax=1&_wrapper_format=drupal_modal&ajax_page_state%5Btheme%5D=default_admin&ajax_page_state%5Btheme_token%5D=&ajax_page_state%5Blibraries%5D=eJyFkluWgyAMhjdU9HRFnoDRSQvBgeDUWf3EUqv1Zd6S7w-5YmnsJpqwtS_j4mKw1A2Evm_7VCbwzQEZcpHXmIAsB311N40FH1LA7_JGjCe-Zw1J2OqjKbI-yw3DTCMIRTZGYvQWkrFF5JlNQ195wAnN-MzxwXsCH8cGbvD44AHcFzEahoAfgoD1mDBr_awZq0baZGJVb98F09IMMYWqsFrg6RcvPQ5QvHTQB-Itm3ZvNGM-qaOPVifOsmjD40kkJjmhfQknIQu5-3KCEqdO16R0Rt_B9bq0wBwLO2x0GUeuvVntIADDiOkfdaZc6qzPc3eFtjE3XwWPO_RYz75eZaOrXWlAPc77HqtT-T7svvfDL_iJ6Z4ncJiPkbvZeFhikUucVi9vBV5uLbF-uffB1a50z3wY7QM2cRiMA54h_wGy2zOK&js=true
+Referrer	https://ddev-drupal12.ddev.site/admin/structure/types/manage/test_combi_attach/fields
+Message	Drupal\Component\Plugin\Exception\PluginNotFoundException: The "field_item:combi_group" plugin does not exist. Valid plugin IDs for Drupal\Core\TypedData\TypedDataManager are: filter_format, layout_section, resolvable_uri, entity_reference, entity, entity:block, entity:block_content, entity:block_content:basic, entity:block_content_type, entity:combi_field_type, entity:comment, entity:comment_type, entity:content_moderation_state, entity:editor, entity:field_config, entity:field_storage_config, entity:file, entity:filter_format, entity:image_style, entity:language_content_settings, entity:configurable_language, entity:media_type, entity:media, entity:media:audio, entity:media:document, entity:media:image, entity:media:remote_video, entity:media:video, entity:menu_link_content, entity:menu_link_content:menu_link_content, entity:node, entity:node:test_combi_attach, entity:node_type, entity:path_alias, entity:responsive_image_style, entity:rest_resource_config, entity:menu, entity:action, entity:taxonomy_vocabulary, entity:taxonomy_term, entity:user, entity:user_role, entity:workflow, entity:workspace, entity:view, entity:entity_form_mode, entity:entity_view_display, entity:entity_form_display, entity:entity_view_mode, entity:design_token, entity:date_format, entity:base_field_override, language_reference, binary, enum, any, float, list, string, map, boolean, timespan, timestamp, uri, email, duration_iso8601, decimal, language, integer, datetime_iso8601, field_item:combi_field:test_1, field_item:comment, field_item:datetime, field_item:daterange, field_item:file_uri, field_item:file, field_item:image, field_item:layout_section, field_item:link, field_item:list_string, field_item:list_float, field_item:list_integer, field_item:path, field_item:text, field_item:text_long, field_item:decimal, field_item:uuid, field_item:created, field_item:integer, field_item:language, field_item:string_long, field_item:boolean, field_item:timestamp, field_item:changed, field_item:string, field_item:email, field_item:entity_reference, field_item:uri, field_item:float, field_item:map, field_item:password in Drupal\Core\Plugin\DefaultPluginManager->doGetDefinition() (line 53 of /var/www/html/web/core/lib/Drupal/Component/Plugin/Discovery/DiscoveryTrait.php).
+Severity	Error
+Hostname	172.18.0.7
+Operations
+Backtrace
+#0 /var/www/html/web/core/lib/Drupal/Component/Plugin/Discovery/DiscoveryCachedTrait.php(28): Drupal\Core\Plugin\DefaultPluginManager->doGetDefinition()
+#1 /var/www/html/web/core/lib/Drupal/Core/TypedData/ListDataDefinition.php(77): Drupal\Core\Plugin\DefaultPluginManager->getDefinition()
+#2 /var/www/html/web/core/lib/Drupal/Core/TypedData/TypedDataManager.php(91): Drupal\Core\TypedData\ListDataDefinition->getClass()
+#3 /var/www/html/web/core/lib/Drupal/Core/TypedData/TypedDataManager.php(105): Drupal\Core\TypedData\TypedDataManager->createInstance()
+#4 /var/www/html/web/modules/custom/combi_grp/src/Plugin/Field/FieldWidget/CombiGrpFieldWidgetBase.php(190): Drupal\Core\TypedData\TypedDataManager->create()
+#5 /var/www/html/web/modules/custom/combi_grp/src/Plugin/Field/FieldWidget/CombiGrpFieldWidgetBase.php(85): Drupal\combi_grp\Plugin\Field\FieldWidget\CombiGrpFieldWidgetBase->buildSubfieldWidgets()
+#6 /var/www/html/web/core/lib/Drupal/Core/Field/FieldItemList.php(295): Drupal\combi_grp\Plugin\Field\FieldWidget\CombiGrpFieldWidgetBase->form()
+#7 /var/www/html/web/core/modules/field_ui/src/Form/FieldConfigEditForm.php(211): Drupal\Core\Field\FieldItemList->defaultValuesForm()
+#8 /var/www/html/web/core/lib/Drupal/Core/Entity/EntityForm.php(108): Drupal\field_ui\Form\FieldConfigEditForm->form()
+#9 [internal function]: Drupal\Core\Entity\EntityForm->buildForm()
+#10 /var/www/html/web/core/lib/Drupal/Core/Form/FormBuilder.php(477): call_user_func_array()
+#11 /var/www/html/web/core/lib/Drupal/Core/Form/FormBuilder.php(217): Drupal\Core\Form\FormBuilder->retrieveForm()
+#12 /var/www/html/web/core/lib/Drupal/Core/Entity/EntityFormBuilder.php(35): Drupal\Core\Form\FormBuilder->buildForm()
+#13 /var/www/html/web/core/modules/field_ui/src/Controller/FieldConfigAddController.php(62): Drupal\Core\Entity\EntityFormBuilder->getForm()
+#14 [internal function]: Drupal\field_ui\Controller\FieldConfigAddController->fieldConfigAddConfigureForm()
+#15 /var/www/html/web/core/lib/Drupal/Core/EventSubscriber/EarlyRenderingControllerWrapperSubscriber.php(110): call_user_func_array()
+#16 /var/www/html/web/core/lib/Drupal/Core/Render/Renderer.php(618): Drupal\Core\EventSubscriber\EarlyRenderingControllerWrapperSubscriber->{closure:Drupal\Core\EventSubscriber\EarlyRenderingControllerWrapperSubscriber::wrapControllerExecutionInRenderContext():108}()
+#17 [internal function]: Drupal\Core\Render\Renderer::{closure:Drupal\Core\Render\Renderer::executeInRenderContext():618}()
+#18 /var/www/html/web/core/lib/Drupal/Core/Render/Renderer.php(633): Fiber->resume()
+#19 /var/www/html/web/core/lib/Drupal/Core/EventSubscriber/EarlyRenderingControllerWrapperSubscriber.php(108): Drupal\Core\Render\Renderer->executeInRenderContext()
+#20 /var/www/html/web/core/lib/Drupal/Core/EventSubscriber/EarlyRenderingControllerWrapperSubscriber.php(84): Drupal\Core\EventSubscriber\EarlyRenderingControllerWrapperSubscriber->wrapControllerExecutionInRenderContext()
+#21 /var/www/html/vendor/symfony/http-kernel/HttpKernel.php(200): Drupal\Core\EventSubscriber\EarlyRenderingControllerWrapperSubscriber->{closure:Drupal\Core\EventSubscriber\EarlyRenderingControllerWrapperSubscriber::onController():83}()
+#22 /var/www/html/vendor/symfony/http-kernel/HttpKernel.php(80): Symfony\Component\HttpKernel\HttpKernel->handleRaw()
+#23 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/Session.php(45): Symfony\Component\HttpKernel\HttpKernel->handle()
+#24 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/KernelPreHandle.php(30): Drupal\Core\StackMiddleware\Session->handle()
+#25 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/ContentLength.php(28): Drupal\Core\StackMiddleware\KernelPreHandle->handle()
+#26 /var/www/html/web/core/modules/big_pipe/src/StackMiddleware/ContentLength.php(32): Drupal\Core\StackMiddleware\ContentLength->handle()
+#27 /var/www/html/web/core/modules/page_cache/src/StackMiddleware/PageCache.php(89): Drupal\big_pipe\StackMiddleware\ContentLength->handle()
+#28 /var/www/html/web/core/modules/page_cache/src/StackMiddleware/PageCache.php(63): Drupal\page_cache\StackMiddleware\PageCache->pass()
+#29 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/ReverseProxyMiddleware.php(35): Drupal\page_cache\StackMiddleware\PageCache->handle()
+#30 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/NegotiationMiddleware.php(45): Drupal\Core\StackMiddleware\ReverseProxyMiddleware->handle()
+#31 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/AjaxPageState.php(71): Drupal\Core\StackMiddleware\NegotiationMiddleware->handle()
+#32 /var/www/html/web/core/lib/Drupal/Core/StackMiddleware/StackedHttpKernel.php(49): Drupal\Core\StackMiddleware\AjaxPageState->handle()
+#33 /var/www/html/web/core/lib/Drupal/Core/DrupalKernel.php(734): Drupal\Core\StackMiddleware\StackedHttpKernel->handle()
+#34 /var/www/html/vendor/symfony/runtime/Runner/Symfony/HttpKernelRunner.php(34): Drupal\Core\DrupalKernel->handle()
+#35 /var/www/html/vendor/autoload_runtime.php(32): Symfony\Component\Runtime\Runner\Symfony\HttpKernelRunner->run()
+#36 /var/www/html/web/autoload_runtime.php(22): require('...')
+#37 /var/www/html/web/index.php(13): require_once('...')
+#38 {main}
+
+	php
+Date	Monday, 7 December 2026 - 21:00
+User	admin
+Location	https://ddev-drupal12.ddev.site/admin/structure/types/manage/test_combi_attach/add-field/node/field_arch?_drupal_ajax=1&_wrapper_format=drupal_modal&ajax_page_state%5Btheme%5D=default_admin&ajax_page_state%5Btheme_token%5D=&ajax_page_state%5Blibraries%5D=eJyFkl2WgyAMhTdU7OmKPBGjkxaCA8Gps_qJpRb1Zd6S78IlP9jgO2oHQtdf-5gncI2tyJANfFHgkWWnr-mmseBTMrgqb8Q44kfSIxGvemkKrNdSwzDTCEKBjZEQXAfRdFnk5aZH3z5ghWZ8eRx4T-DC2MAdngfuwX4Ro2HweBAEOocRk76f1LFopEVGVvX-nTEuzRCiLwprBI5-8dLjANlJC70n3ty0eqOO6aSOLnTacZJFCx5PIjHJCdUhnIQkZB_LCUqYWh2T0hldC7fbcgXmkNlio8PYc62t0wo8MIwY_1FnSrn0-lp3m2lrc8tVcFihw7L2dSsbXeNCPepyPvtYk8Jrs3Xuu1_wE-IjTWAx7U_WsHGwhCyXMK1Z2h54p-WJ9ct9Fq5xodV519oBNmEYjAWeIf0BmJwssQ&js=true
+Referrer	https://ddev-drupal12.ddev.site/admin/structure/types/manage/test_combi_attach/fields
+Message	Drupal\Component\Plugin\Exception\PluginNotFoundException: The "field_item:combi_group" plugin does not exist. Valid plugin IDs for Drupal\Core\TypedData\TypedDataManager are: filter_format, layout_section, resolvable_uri, entity_reference, entity, entity:block, entity:block_content, entity:block_content:basic, entity:block_content_type, entity:combi_field_type, entity:comment, entity:comment_type, entity:content_moderation_state, entity:editor, entity:field_config, entity:field_storage_config, entity:file, entity:filter_format, entity:image_style, entity:language_content_settings, entity:configurable_language, entity:media_type, entity:media, entity:media:audio, entity:media:document, entity:media:image, entity:media:remote_video, entity:media:video, entity:menu_link_content, entity:menu_link_content:menu_link_content, entity:node, entity:node:test_combi_attach, entity:node_type, entity:path_alias, entity:responsive_image_style, entity:rest_resource_config, entity:menu, entity:action, entity:taxonomy_vocabulary, entity:taxonomy_term, entity:user, entity:user_role, entity:workflow, entity:workspace, entity:view, entity:entity_form_mode, entity:entity_view_display, entity:entity_form_display, entity:entity_view_mode, entity:design_token, entity:date_format, entity:base_field_override, language_reference, binary, enum, any, float, list, string, map, boolean, timespan, timestamp, uri, email, duration_iso8601, decimal, language, integer, datetime_iso8601, field_item:combi_field:test_1, field_item:comment, field_item:datetime, field_item:daterange, field_item:file_uri, field_item:file, field_item:image, field_item:layout_section, field_item:link, field_item:list_string, field_item:list_float, field_item:list_integer, field_item:path, field_item:text, field_item:text_long, field_item:decimal, field_item:uuid, field_item:created, field_item:integer, field_item:language, field_item:string_long, field_item:boolean, field_item:timestamp, field_item:changed, field_item:string, field_item:email, field_item:entity_reference, field_item:uri, field_item:float, field_item:map, field_item:password in Drupal\Core\Plugin\DefaultPluginManager->doGetDefinition() (line 53 of /var/www/html/web/core/lib/Drupal/Component/Plugin/Discovery/DiscoveryTrait.php).
+
+

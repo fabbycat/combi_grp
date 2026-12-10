@@ -1,3 +1,6 @@
+# Ignore my notes for now.
+Thinks.md
+
 # gitignore template for Drupal 8 projects
 #
 # earlier versions of Drupal are tracked in `community/PHP/`
@@ -63,3 +66,6 @@
 /drush
 /drupal.phar
 /drupal
+
+# Ignore Node.js dependencies and scripts
+/node_modules

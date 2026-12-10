@@ -1,0 +1,14 @@
+{
+  "name": "combi_grp",
+  "description": "NodeJS Development tools used in managing the development of the module.",
+  "type": "module",
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "npm-check-updates": "^23.1.1"
+  },
+  "scripts": {
+    "prepare": "husky"
+  }
+}

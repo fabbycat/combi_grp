@@ -1,0 +1,16 @@
+services:
+  _defaults:
+    autowire: true
+
+  combi_field.manager:
+    class: Drupal\combi_field\CombiFieldManager
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.field.field_type'
+      - '@config.factory'
+      - '@combi_grp.tree_manager'
+      - '@module_handler'
+      - '@plugin.manager.field.widget'
+      - '@entity_display.repository'
+
+  Drupal\combi_field\CombiFieldManagerInterface: '@combi_field.manager'
