@@ -2,15 +2,24 @@ services:
   _defaults:
     autowire: true
 
+  Drupal\Core\Field\WidgetPluginManager: "@plugin.manager.field.widget"
+
+  combi_field.discovery:
+    class: Drupal\combi_field\Service\CombiFieldDiscovery
+
+  Drupal\combi_field\Service\CombiFieldDiscoveryInterface: "@combi_field.discovery"
+
+  combi_field.bundle_attacher:
+    class: Drupal\combi_field\Service\CombiFieldBundleAttacher
+
+  Drupal\combi_field\Service\CombiFieldBundleAttacherInterface: "@combi_field.bundle_attacher"
+
+  combi_field.subfield_builder:
+    class: Drupal\combi_field\Service\CombiFieldSubfieldBuilder
+
+  Drupal\combi_field\Service\CombiFieldSubfieldBuilderInterface: "@combi_field.subfield_builder"
+
   combi_field.manager:
     class: Drupal\combi_field\CombiFieldManager
-    arguments:
-      - '@entity_type.manager'
-      - '@plugin.manager.field.field_type'
-      - '@config.factory'
-      - '@combi_grp.tree_manager'
-      - '@module_handler'
-      - '@plugin.manager.field.widget'
-      - '@entity_display.repository'
 
-  Drupal\combi_field\CombiFieldManagerInterface: '@combi_field.manager'
+  Drupal\combi_field\CombiFieldManagerInterface: "@combi_field.manager"

@@ -11,6 +11,20 @@ use Drupal\Core\Url;
 
 /**
  * Provides a listing of Combi field configuration entities.
+ *
+ * Renders the administrative collection table at
+ * '/admin/structure/combi_field' using Drupal's ConfigEntityListBuilder API.
+ * Each row displays the CombiFieldType's human-readable label, machine name,
+ * description, and a summary of its configured subfields, alongside dropbutton
+ * operations for editing metadata, managing subfields, configuring form and
+ * view displays, or deleting the configuration entity.
+ *
+ * Registered as the 'list_builder' handler in the CombiFieldType entity
+ * attribute/annotation and invoked automatically by Drupal's entity list
+ * controller for the 'entity.combi_field_type.collection' route.
+ *
+ * @see \Drupal\combi_field\Entity\CombiFieldType
+ * @see \Drupal\Core\Config\Entity\ConfigEntityListBuilder
  */
 final class CombiFieldTypeListBuilder extends ConfigEntityListBuilder {
 

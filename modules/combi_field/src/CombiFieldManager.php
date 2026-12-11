@@ -4,94 +4,60 @@ declare(strict_types=1);
 
 namespace Drupal\combi_field;
 
-use Drupal\Core\Field\FieldException;
-use Drupal\combi_field\Plugin\Field\FieldType\CombiFieldItem;
-use Drupal\Component\Plugin\Discovery\CachedDiscoveryInterface;
-use Drupal\combi_grp\CombiGrpFieldTreeManagerInterface;
-use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
+use Drupal\combi_field\Service\CombiFieldBundleAttacherInterface;
+use Drupal\combi_field\Service\CombiFieldDiscoveryInterface;
+use Drupal\combi_field\Service\CombiFieldSubfieldBuilderInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\Core\Field\FieldTypePluginManagerInterface;
-use Drupal\Core\Field\WidgetPluginManager;
-use Drupal\field\Entity\FieldConfig;
-use Drupal\field\Entity\FieldStorageConfig;
-use Drupal\Core\StringTranslation\StringTranslationTrait;
 
 /**
+ * Facade service for managing Combi field types, subfields, and attachment.
  *
+ * Design Pattern: Facade.
+ * Rather than holding all discovery, validation, and schema-attachment logic
+ * in a single large class, CombiFieldManager acts as a stable public entry
+ * point that delegates specialised tasks to focused collaborator services:
+ * - CombiFieldDiscovery: Allowed field types, cycle detection, and depth
+ *   checks.
+ * - CombiFieldSubfieldBuilder: Validating and inserting subfields into config.
+ * - CombiFieldBundleAttacher: Creating host FieldStorageConfig, FieldConfig,
+ *   and default form/view display components.
+ *
+ * @see \Drupal\combi_field\CombiFieldManagerInterface
+ * @see \Drupal\combi_field\Service\CombiFieldDiscoveryInterface
+ * @see \Drupal\combi_field\Service\CombiFieldSubfieldBuilderInterface
+ * @see \Drupal\combi_field\Service\CombiFieldBundleAttacherInterface
  */
 final class CombiFieldManager implements CombiFieldManagerInterface {
 
-  use StringTranslationTrait;
-
+  /**
+   * Constructs a CombiFieldManager object.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager used to load and save CombiFieldType config
+   *   entities.
+   * @param \Drupal\combi_field\Service\CombiFieldDiscoveryInterface $discovery
+   *   The discovery service responsible for filtering allowed field types,
+   *   checking bundle eligibility, and validating nesting depth/cycles.
+   * @param \Drupal\combi_field\Service\CombiFieldSubfieldBuilderInterface $subfieldBuilder
+   *   The builder service responsible for constructing and inserting new
+   *   subfield or inline subgroup definitions.
+   * @param \Drupal\combi_field\Service\CombiFieldBundleAttacherInterface $bundleAttacher
+   *   The attacher service responsible for attaching a Combi field to a host
+   *   entity bundle and configuring its form and view displays.
+   */
   public function __construct(
     protected EntityTypeManagerInterface $entityTypeManager,
-    protected FieldTypePluginManagerInterface $fieldTypeManager,
-    protected ConfigFactoryInterface $configFactory,
-    protected CombiGrpFieldTreeManagerInterface $treeManager,
-    protected ModuleHandlerInterface $moduleHandler,
-    protected WidgetPluginManager $widgetManager,
-    protected EntityDisplayRepositoryInterface $entityDisplayRepository,
+    protected CombiFieldDiscoveryInterface $discovery,
+    protected CombiFieldSubfieldBuilderInterface $subfieldBuilder,
+    protected CombiFieldBundleAttacherInterface $bundleAttacher,
   ) {}
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function getAllowedFieldTypes(?string $parentCombiTypeId = NULL): array {
-    $config = $this->configFactory->get('combi_field.settings');
-    $allowed = $config->get('allowed_field_types') ?? [];
-    $maxDepth = (int) ($config->get('max_depth') ?? 3);
-
-    $definitions = $this->fieldTypeManager->getDefinitions();
-    $filtered = array_intersect_key($definitions, array_filter($allowed));
-
-    if (!empty($allowed['media']) && $this->moduleHandler->moduleExists('media') && isset($definitions['entity_reference'])) {
-      $filtered['media'] = [
-        'id' => 'media',
-        'label' => $this->t('Media'),
-        'description' => $this->t('Reference existing media items or upload new ones via Media Library.'),
-        'category' => 'general',
-        'weight' => -5,
-        'provider' => 'media',
-        'default_widget' => $this->widgetManager->hasDefinition('media_library_widget')
-          ? 'media_library_widget'
-          : 'entity_reference_autocomplete',
-        'default_formatter' => 'entity_reference_entity_view',
-      ] + $definitions['entity_reference'];
-    }
-
-    if ($parentCombiTypeId !== NULL && $maxDepth !== 1) {
-      $ancestorDepth = $this->getAncestorDepth($parentCombiTypeId);
-      if ($maxDepth === 0 || ($ancestorDepth + 1) < $maxDepth) {
-        $filtered['combi_group'] = [
-          'id' => 'combi_group',
-          'label' => $this->t('Subgroup'),
-          'description' => $this->t('A nested group wrapper that holds child subfields.'),
-          'category' => 'general',
-          'weight' => -10,
-        ];
-      }
-      foreach ($definitions as $pluginId => $definition) {
-        $pluginId = (string) $pluginId;
-        if (str_starts_with($pluginId, 'combi_field:')) {
-          $candidateChildId = substr($pluginId, strlen('combi_field:'));
-          if ($this->wouldCreateCycle($parentCombiTypeId, $candidateChildId)) {
-            continue;
-          }
-          if ($maxDepth > 0) {
-            $childSubtreeDepth = $this->getSubtreeDepth($candidateChildId);
-            if (($ancestorDepth + 1 + $childSubtreeDepth) > $maxDepth) {
-              continue;
-            }
-          }
-          $filtered[$pluginId] = $definition;
-        }
-      }
-
-    }
-
-    return $filtered;
+    $discovery = $this->discovery;
+    return $discovery->getAllowedFieldTypes($parentCombiTypeId);
   }
 
   /**
@@ -109,112 +75,39 @@ final class CombiFieldManager implements CombiFieldManagerInterface {
       return [];
     }
 
-    $subfields = $combiType->getSubfields();
-    foreach ($subfields as &$subfield) {
-      if (str_starts_with($subfield['type'], 'combi_field:')) {
-        $childId = substr($subfield['type'], strlen('combi_field:'));
-        $subfield['nested_subfields'] = $this->getExpandedSubfields($childId, $visited);
-      }
-    }
-    unset($subfield);
-
-    return $subfields;
+    return $this->expandSubfieldArray($combiType->getSubfields(), $visited);
   }
 
   /**
-   * Resolves direct child composite IDs and virtual inline subgroup IDs.
-   *
-   * @param string $id
-   *   A CombiFieldType ID or a virtual subgroup path (`typeId::group1::group2`).
-   *
-   * @return string[]
-   *   Direct child IDs for depth and cycle traversal.
-   */
-  protected function resolveChildIds(string $id): array {
-    $parts = explode('::', $id);
-    $typeId = array_shift($parts);
-
-    /** @var \Drupal\combi_field\CombiFieldTypeInterface|null $entity */
-    $entity = $this->entityTypeManager->getStorage('combi_field_type')->load($typeId);
-    if (!$entity) {
-      return [];
-    }
-
-    $subfields = $entity->getSubfields();
-    foreach ($parts as $segment) {
-      $found = NULL;
-      foreach ($subfields as $item) {
-        if (($item['name'] ?? '') === $segment && ($item['type'] ?? '') === 'combi_group') {
-          $found = $item['subfields'] ?? [];
-          break;
-        }
-      }
-      if ($found === NULL) {
-        return [];
-      }
-      $subfields = $found;
-    }
-
-    $children = [];
-    foreach ($subfields as $subfield) {
-      $type = (string) ($subfield['type'] ?? '');
-      if ($type === 'combi_group') {
-        $children[] = $id . '::' . $subfield['name'];
-      }
-      elseif (str_starts_with($type, 'combi_field:')) {
-        $children[] = substr($type, strlen('combi_field:'));
-      }
-    }
-
-    return $children;
-  }
-
-  /**
-   *
+   * {@inheritdoc}
    */
   public function getSubtreeDepth(string $combiTypeId): int {
-    return $this->treeManager->getSubtreeDepth($combiTypeId, fn(string $id): array => $this->resolveChildIds($id));
+    return $this->discovery->getSubtreeDepth($combiTypeId);
   }
 
   /**
    * {@inheritdoc}
    */
   public function getAncestorDepth(string $targetId): int {
-    $all = $this->entityTypeManager->getStorage('combi_field_type')->loadMultiple();
-    $maxParent = 0;
-
-    foreach ($all as $candidateParent) {
-      /** @var \Drupal\combi_field\CombiFieldTypeInterface $candidateParent */
-      foreach ($candidateParent->getSubfields() as $subfield) {
-        if ($subfield['type'] === 'combi_field:' . $targetId) {
-          $maxParent = max($maxParent, 1 + $this->getAncestorDepth($candidateParent->id()));
-        }
-      }
-    }
-
-    return $maxParent;
+    return $this->discovery->getAncestorDepth($targetId);
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function isBundleAllowed(string $entityTypeId, string $bundle): bool {
-    $allowed = $this->configFactory->get('combi_field.settings')->get('allowed_entity_bundles') ?? [];
-    if (empty($allowed)) {
-      return TRUE;
-    }
-    return isset($allowed[$entityTypeId][$bundle]);
+    return $this->discovery->isBundleAllowed($entityTypeId, $bundle);
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function wouldCreateCycle(string $parentId, string $candidateChildId): bool {
-    return $this->treeManager->wouldCreateCycle($parentId, $candidateChildId, fn(string $id): array => $this->resolveChildIds($id));
+    return $this->discovery->wouldCreateCycle($parentId, $candidateChildId);
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function createCombiFieldType(string $id, string $label, string $description = ''): CombiFieldTypeInterface {
     $storage = $this->entityTypeManager->getStorage('combi_field_type');
@@ -232,154 +125,34 @@ final class CombiFieldManager implements CombiFieldManagerInterface {
    * {@inheritdoc}
    */
   public function addSubfield(string $combiTypeId, string $subfieldName, string $fieldTypeId, array $options = [], string $parentPath = ''): void {
-    $allowed = $this->getAllowedFieldTypes($combiTypeId);
-    if (!isset($allowed[$fieldTypeId]) && !($fieldTypeId === 'entity_reference' && isset($allowed['media']))) {
-      throw new \InvalidArgumentException(sprintf(
-        'Field type "%s" is disabled, exceeds max subgroup depth, or creates a circular dependency.',
-        $fieldTypeId
-      ));
-    }
-
-    /** @var \Drupal\combi_field\CombiFieldTypeInterface|null $combiType */
-    $combiType = $this->entityTypeManager->getStorage('combi_field_type')->load($combiTypeId);
-    if (!$combiType) {
-      throw new \InvalidArgumentException(sprintf('CombiFieldType "%s" does not exist.', $combiTypeId));
-    }
-
-    $maxDepth = (int) ($this->configFactory->get('combi_field.settings')->get('max_depth') ?? 3);
-    $pathSegments = $parentPath === '' ? [] : explode('.', $parentPath);
-    $currentDepth = count($pathSegments) + 1 + $this->getAncestorDepth($combiTypeId);
-
-    if ($fieldTypeId === 'combi_group' && $maxDepth > 0 && $currentDepth >= $maxDepth) {
-      throw new \InvalidArgumentException(sprintf(
-        'Adding subgroup "%s" exceeds max subgroup depth of %d.',
-        $subfieldName,
-        $maxDepth
-      ));
-    }
-
-    if ($fieldTypeId === 'combi_group') {
-      $subfieldConfig = [
-        'name' => $subfieldName,
-        'label' => $options['label'] ?? ucfirst(str_replace('_', ' ', $subfieldName)),
-        'description' => $options['description'] ?? '',
-        'type' => 'combi_group',
-        'cardinality' => (int) ($options['cardinality'] ?? 1),
-        'weight' => (int) ($options['weight'] ?? 0),
-        'display_weight' => (int) ($options['display_weight'] ?? ($options['weight'] ?? 0)),
-        'label_display' => $options['label_display'] ?? 'above',
-        'required' => (bool) ($options['required'] ?? FALSE),
-        'translatable' => (bool) ($options['translatable'] ?? TRUE),
-        'subfields' => $options['subfields'] ?? [],
-      ];
-    }
-    else {
-      if ($fieldTypeId === 'media') {
-        $fieldTypeId = 'entity_reference';
-        $options['storage_settings'] = ['target_type' => 'media'] + ($options['storage_settings'] ?? []);
-        if (empty($options['widget_type']) && $this->widgetManager->hasDefinition('media_library_widget')) {
-          $options['widget_type'] = 'media_library_widget';
-        }
-        if (empty($options['formatter_type'])) {
-          $options['formatter_type'] = 'entity_reference_entity_view';
-        }
-      }
-
-      $definition = $this->fieldTypeManager->getDefinition($fieldTypeId);
-      $subfieldConfig = [
-        'name' => $subfieldName,
-        'label' => $options['label'] ?? ucfirst(str_replace('_', ' ', $subfieldName)),
-        'description' => $options['description'] ?? '',
-        'type' => $fieldTypeId,
-        'cardinality' => (int) ($options['cardinality'] ?? 1),
-        'weight' => (int) ($options['weight'] ?? 0),
-        'display_weight' => (int) ($options['display_weight'] ?? ($options['weight'] ?? 0)),
-        'label_display' => $options['label_display'] ?? 'above',
-        'required' => (bool) ($options['required'] ?? FALSE),
-        'translatable' => (bool) ($options['translatable'] ?? TRUE),
-        'storage_settings' => $options['storage_settings'] ?? $this->fieldTypeManager->getDefaultStorageSettings($fieldTypeId),
-        'field_settings' => $options['field_settings'] ?? $this->fieldTypeManager->getDefaultFieldSettings($fieldTypeId),
-        'default_value' => $options['default_value'] ?? [],
-        'widget_type' => $options['widget_type'] ?? $definition['default_widget'],
-        'widget_settings' => $options['widget_settings'] ?? [],
-        'formatter_type' => $options['formatter_type'] ?? $definition['default_formatter'],
-        'formatter_settings' => $options['formatter_settings'] ?? [],
-      ];
-    }
-
-    $subfields = $combiType->getSubfields();
-    $this->insertSubfieldAtPath($subfields, $pathSegments, $subfieldConfig);
-    $combiType->set('subfields', $subfields)->save();
-    if ($this->fieldTypeManager instanceof CachedDiscoveryInterface) {
-      $this->fieldTypeManager->clearCachedDefinitions();
-    }
-    $this->treeManager->syncAttachedFieldStorage('combi_field:' . $combiTypeId);
-
-    $this->treeManager->syncAttachedFieldStorage('combi_field:' . $combiTypeId);
+    $this->subfieldBuilder->addSubfield($combiTypeId, $subfieldName, $fieldTypeId, $options, $parentPath);
   }
 
   /**
    * {@inheritdoc}
    */
   public function attachToBundle(string $combiTypeId, string $entityTypeId, string $bundle, string $fieldName, string $label, int $cardinality = -1): void {
-    if (!$this->isBundleAllowed($entityTypeId, $bundle)) {
-      throw new \InvalidArgumentException(sprintf(
-        'Entity type "%s" bundle "%s" is not enabled in Combi Fields settings.',
-        $entityTypeId,
-        $bundle
-      ));
-    }
-
-    $derivativeType = 'combi_field:' . $combiTypeId;
-
-    if (!FieldStorageConfig::loadByName($entityTypeId, $fieldName)) {
-      $fieldStorage = FieldStorageConfig::create([
-        'field_name' => $fieldName,
-        'entity_type' => $entityTypeId,
-        'type' => $derivativeType,
-        'cardinality' => -1,
-      ]);
-
-      $schema = CombiFieldItem::schema($fieldStorage);
-      foreach (array_keys($schema['columns'] ?? []) as $columnSuffix) {
-        $fullColumnName = $fieldName . '_' . $columnSuffix;
-        if (strlen($fullColumnName) > 64) {
-          throw new FieldException(sprintf(
-            'SQL column "%s" (%d characters) exceeds MySQL\'s 64-character identifier limit. Use a shorter field machine name or shorter subfield names.',
-            $fullColumnName,
-            strlen($fullColumnName)
-          ));
-        }
-      }
-
-      $fieldStorage->save();
-    }
-
-    if (!FieldConfig::loadByName($entityTypeId, $bundle, $fieldName)) {
-      FieldConfig::create([
-        'field_name' => $fieldName,
-        'entity_type' => $entityTypeId,
-        'bundle' => $bundle,
-        'label' => $label,
-      ])->save();
-    }
-
-    $this->entityDisplayRepository->getFormDisplay($entityTypeId, $bundle)
-      ->setComponent($fieldName, [
-        'type' => 'combi_field_default',
-      ])
-      ->save();
-
-    $this->entityDisplayRepository->getViewDisplay($entityTypeId, $bundle)
-      ->setComponent($fieldName, [
-        'type' => 'combi_field_default',
-      ])
-      ->save();
-
+    $this->bundleAttacher->attachToBundle($combiTypeId, $entityTypeId, $bundle, $fieldName, $label, $cardinality);
   }
 
   /**
    * Recursively expands inline combi_group wrappers and combi_field references.
+   *
+   * When a Combi field contains nested groups (combi_group) or references
+   * another Combi field type (combi_field:*), the raw YAML config only stores
+   * the immediate level. This helper resolves every nested level into a
+   * 'nested_subfields' key so widgets, formatters, and SQL schema builders can
+   * traverse the full tree in a single pass.
+   *
+   * @param array<string, mixed> $subfields
+   *   The raw subfields array from a CombiFieldType entity or parent group.
+   * @param string[] $visited
+   *   An accumulator of CombiFieldType machine names already visited in the
+   *   current recursion branch, used to guard against infinite loops.
+   *
+   * @return array<string, mixed>
+   *   The expanded subfields tree, keyed by subfield machine name, with
+   *   'nested_subfields' populated on all group and composite children.
    */
   protected function expandSubfieldArray(array $subfields, array $visited): array {
     $expanded = [];
@@ -396,33 +169,6 @@ final class CombiFieldManager implements CombiFieldManagerInterface {
       $expanded[$name] = $subfield;
     }
     return $expanded;
-  }
-
-  /**
-   * Inserts a subfield into the target parent subgroup path (associatively keyed).
-   */
-  protected function insertSubfieldAtPath(array &$subfields, array $pathSegments, array $newSubfield): void {
-    if (empty($pathSegments)) {
-      $name = $newSubfield['name'];
-      if (isset($subfields[$name])) {
-        throw new \InvalidArgumentException(sprintf('Subfield "%s" already exists at this level.', $name));
-      }
-      if (!isset($newSubfield['weight']) || $newSubfield['weight'] === 0) {
-        $newSubfield['weight'] = count($subfields);
-        $newSubfield['display_weight'] = $newSubfield['weight'];
-      }
-      $subfields[$name] = $newSubfield;
-      return;
-    }
-
-    $head = array_shift($pathSegments);
-    if (isset($subfields[$head]) && ($subfields[$head]['type'] ?? '') === 'combi_group') {
-      $subfields[$head]['subfields'] ??= [];
-      $this->insertSubfieldAtPath($subfields[$head]['subfields'], $pathSegments, $newSubfield);
-      return;
-    }
-
-    throw new \InvalidArgumentException(sprintf('Parent subgroup "%s" not found.', $head));
   }
 
 }

@@ -12,3 +12,9 @@ services:
     class: Drupal\combi_grp\CombiGrpFieldWizardBuilder
 
   Drupal\combi_grp\CombiGrpFieldWizardBuilderInterface: '@combi_grp.wizard_builder'
+
+  plugin.manager.combi_grp_settings_section:
+    class: Drupal\combi_grp\Plugin\CombiGrpAdminConfigApiManager
+    parent: default_plugin_manager
+
+  Drupal\combi_grp\Plugin\CombiGrpAdminConfigApiManager: '@plugin.manager.combi_grp_settings_section'
