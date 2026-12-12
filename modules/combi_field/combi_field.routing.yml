@@ -39,7 +39,7 @@ entity.combi_field_type.add_form:
     _permission: 'administer combi_grp'
 
 entity.combi_field_type.edit_form:
-  path: '/admin/structure/combi_field/{combi_field_type}'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}'
   defaults:
     _entity_form: 'combi_field_type.edit'
     _title: 'Edit combi field'
@@ -51,7 +51,7 @@ entity.combi_field_type.edit_form:
         type: entity:combi_field_type
 
 entity.combi_field_type.delete_form:
-  path: '/admin/structure/combi_field/{combi_field_type}/delete'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/delete'
   defaults:
     _entity_form: 'combi_field_type.delete'
     _title: 'Delete combi field'
@@ -63,7 +63,7 @@ entity.combi_field_type.delete_form:
         type: entity:combi_field_type
 
 combi_field.manage_fields:
-  path: '/admin/structure/combi_field/{combi_field_type}/fields'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/fields'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldManageFieldsForm'
     _title: 'Manage fields'
@@ -75,7 +75,7 @@ combi_field.manage_fields:
         type: entity:combi_field_type
 
 combi_field.subfield_add:
-  path: '/admin/structure/combi_field/{combi_field_type}/fields/add'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/fields/add'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldSubfieldForm'
     _title: 'Add subfield'
@@ -86,8 +86,20 @@ combi_field.subfield_add:
       combi_field_type:
         type: entity:combi_field_type
 
+combi_field.subgroup_add:
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/fields/add-subgroup'
+  defaults:
+    _form: '\Drupal\combi_field\Form\CombiFieldSubgroupForm'
+    _title: 'Add subgroup'
+  requirements:
+    _permission: 'administer combi_grp'
+  options:
+    parameters:
+      combi_field_type:
+        type: entity:combi_field_type
+
 combi_field.subfield_edit:
-  path: '/admin/structure/combi_field/{combi_field_type}/fields/{subfield}/edit'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/fields/{subfield}/edit'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldSubfieldForm'
     _title: 'Edit subfield'
@@ -99,7 +111,7 @@ combi_field.subfield_edit:
         type: entity:combi_field_type
 
 combi_field.subfield_delete:
-  path: '/admin/structure/combi_field/{combi_field_type}/fields/{subfield}/delete'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/fields/{subfield}/delete'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldSubfieldDeleteForm'
     _title: 'Delete subfield'
@@ -111,7 +123,7 @@ combi_field.subfield_delete:
         type: entity:combi_field_type
 
 combi_field.manage_form_display:
-  path: '/admin/structure/combi_field/{combi_field_type}/form-display'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/form-display'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldFormDisplayForm'
     _title: 'Manage form display'
@@ -123,7 +135,7 @@ combi_field.manage_form_display:
         type: entity:combi_field_type
 
 combi_field.manage_display:
-  path: '/admin/structure/combi_field/{combi_field_type}/display'
+  path: '/admin/structure/combi_field/manage/{combi_field_type}/display'
   defaults:
     _form: '\Drupal\combi_field\Form\CombiFieldDisplayForm'
     _title: 'Manage display'

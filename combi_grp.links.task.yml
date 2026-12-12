@@ -1,0 +1,2 @@
+combi_grp.settings_tabs:
+  deriver: 'Drupal\combi_grp\Plugin\Derivative\CombiGrpAdminConfigTaskDeriver'

@@ -104,6 +104,9 @@ final class CombiFieldSubfieldBuilder implements CombiFieldSubfieldBuilderInterf
    *   Thrown when $fieldTypeId is not enabled or fails cycle/depth rules.
    */
   protected function assertFieldTypeAllowed(string $combiTypeId, string $fieldTypeId): void {
+    if ($fieldTypeId === 'combi_group') {
+      return;
+    }
     $allowed = $this->discovery->getAllowedFieldTypes($combiTypeId);
     if (!isset($allowed[$fieldTypeId]) && !($fieldTypeId === 'entity_reference' && isset($allowed['media']))) {
       throw new \InvalidArgumentException(sprintf(
@@ -130,11 +133,30 @@ final class CombiFieldSubfieldBuilder implements CombiFieldSubfieldBuilderInterf
    */
   protected function assertSubgroupDepthAllowed(string $combiTypeId, string $subfieldName, string $fieldTypeId, int $pathDepth): void {
     $maxDepth = (int) ($this->configFactory->get('combi_field.settings')->get('max_depth') ?? 3);
-    $currentDepth = $pathDepth + 1 + $this->discovery->getAncestorDepth($combiTypeId);
+    if ($maxDepth === 0) {
+      return;
+    }
 
-    if ($fieldTypeId === 'combi_group' && $maxDepth > 0 && $currentDepth >= $maxDepth) {
+    $ancestorDepth = $this->discovery->getAncestorDepth($combiTypeId);
+    // Root CombiFieldType is level 1; a subgroup at $pathDepth creates a wrapper at level ($ancestorDepth + $pathDepth + 2).
+    if ($fieldTypeId === 'combi_group') {
+      $newWrapperLevel = $ancestorDepth + $pathDepth + 2;
+      if ($newWrapperLevel > $maxDepth) {
+        throw new \InvalidArgumentException(sprintf(
+          'Adding subgroup "%s" (level %d) exceeds max subgroup depth of %d.',
+          $subfieldName,
+          $newWrapperLevel,
+          $maxDepth
+        ));
+      }
+      return;
+    }
+
+    // Leaf/composite subfields inside a subgroup at $pathDepth sit at wrapper level ($ancestorDepth + $pathDepth + 1).
+    $containerLevel = $ancestorDepth + $pathDepth + 1;
+    if ($containerLevel > $maxDepth) {
       throw new \InvalidArgumentException(sprintf(
-        'Adding subgroup "%s" exceeds max subgroup depth of %d.',
+        'Adding subfield "%s" exceeds max subgroup depth of %d.',
         $subfieldName,
         $maxDepth
       ));
@@ -161,6 +183,7 @@ final class CombiFieldSubfieldBuilder implements CombiFieldSubfieldBuilderInterf
       'label' => $options['label'] ?? ucfirst(str_replace('_', ' ', $subfieldName)),
       'description' => $options['description'] ?? '',
       'type' => 'combi_group',
+      'group_style' => $options['group_style'] ?? 'basic_group',
       'cardinality' => (int) ($options['cardinality'] ?? 1),
       'weight' => (int) ($options['weight'] ?? 0),
       'display_weight' => (int) ($options['display_weight'] ?? ($options['weight'] ?? 0)),

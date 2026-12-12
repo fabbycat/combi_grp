@@ -23,3 +23,8 @@ services:
     class: Drupal\combi_field\CombiFieldManager
 
   Drupal\combi_field\CombiFieldManagerInterface: "@combi_field.manager"
+
+  combi_field.manage_fields_table_builder:
+    class: Drupal\combi_field\Service\CombiFieldManageFieldsTableBuilder
+
+  Drupal\combi_field\Service\CombiFieldManageFieldsTableBuilderInterface: "@combi_field.manage_fields_table_builder"

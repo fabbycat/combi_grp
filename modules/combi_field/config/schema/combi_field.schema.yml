@@ -5,18 +5,30 @@ combi_field.settings:
     max_depth:
       type: integer
       label: 'Maximum subgroup depth'
-    allowed_entity_bundles:
-      type: sequence
-      label: 'Allowed entity types and bundles'
-      sequence:
-        type: sequence
-        sequence:
-          type: string
     allowed_field_types:
       type: sequence
       label: 'Allowed field types'
       sequence:
         type: string
+    auto_allow_new_content_types:
+      type: boolean
+      label: 'Automatically allow all new content types on install'
+    auto_allow_new_bundle_types:
+      type: boolean
+      label: 'Automatically allow all new bundle types on install'
+    auto_allow_entity_types:
+      type: sequence
+      label: 'Entity types that automatically allow new bundles'
+      sequence:
+        type: string
+        label: 'Entity type ID'
+    allowed_entity_bundles:
+      type: sequence
+      label: 'Allowed entity bundles'
+      sequence:
+        type: sequence
+        sequence:
+          type: string
 
 combi_field.combi_field_type.*:
   type: config_entity
@@ -45,6 +57,9 @@ combi_field.combi_field_type.*:
             type: text
           type:
             type: string
+          group_style:
+            type: string
+            label: 'Subgroup display style'
           cardinality:
             type: integer
           weight:

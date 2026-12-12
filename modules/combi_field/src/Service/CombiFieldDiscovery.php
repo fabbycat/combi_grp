@@ -187,15 +187,6 @@ final class CombiFieldDiscovery implements CombiFieldDiscoveryInterface {
    */
   protected function appendNestedFieldTypes(array &$filtered, array $definitions, string $parentCombiTypeId, int $maxDepth): void {
     $ancestorDepth = $this->getAncestorDepth($parentCombiTypeId);
-    if ($maxDepth === 0 || ($ancestorDepth + 1) < $maxDepth) {
-      $filtered['combi_group'] = [
-        'id' => 'combi_group',
-        'label' => $this->t('Subgroup'),
-        'description' => $this->t('A nested group wrapper that holds child subfields.'),
-        'category' => 'general',
-        'weight' => -10,
-      ];
-    }
 
     foreach ($definitions as $pluginId => $definition) {
       $pluginId = (string) $pluginId;

@@ -1,0 +1,31 @@
+{#
+/**
+ * @file
+ * Default theme implementation for a Combi Group admin configuration page.
+ *
+ * Renders the introductory page summary (when provided by getPageSummary())
+ * followed by the form fields, injected #[CombiGrpAdminConfig] plugin
+ * sections, and submit actions.
+ *
+ * Available variables:
+ * - form: The complete renderable form array, including:
+ *   - #page_summary: Optional plain/translated intro copy for the page.
+ *   - sections: Collapsible <details> elements injected by admin config
+ *     section plugins.
+ *   - actions: Form submit buttons.
+ *
+ * @see \Drupal\combi_grp\Hook\ThemeHooks::theme()
+ * @see \Drupal\combi_grp\Form\CombiGrpAdminConfigFormBase::buildForm()
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="combi-grp-admin-config-page">
+  {% if form['#page_summary'] %}
+    <p class="combi-grp-admin-config-page__summary">{{ form['#page_summary'] }}</p>
+  {% endif %}
+
+  <div class="combi-grp-admin-config-page__content">
+    {{ form }}
+  </div>
+</div>

@@ -32,12 +32,14 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
       'delete' => EntityDeleteForm::class,
     ],
   ],
+
   links: [
     'collection' => '/admin/structure/combi_field',
     'add-form' => '/admin/structure/combi_field/add',
-    'edit-form' => '/admin/structure/combi_field/{combi_field_type}',
-    'delete-form' => '/admin/structure/combi_field/{combi_field_type}/delete',
+    'edit-form' => '/admin/structure/combi_field/manage/{combi_field_type}',
+    'delete-form' => '/admin/structure/combi_field/manage/{combi_field_type}/delete',
   ],
+
   admin_permission: 'administer combi_field',
   config_export: [
     'id',

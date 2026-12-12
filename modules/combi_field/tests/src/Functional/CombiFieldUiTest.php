@@ -93,7 +93,8 @@ final class CombiFieldUiTest extends BrowserTestBase {
     $assertSession->checkboxChecked('allowed_field_types[string]');
 
     // 4. Create a new Combi field via the Add form UI.
-    $this->drupalGet('/admin/structure/combi_field/add');
+    $this->drupalGet(Url::fromRoute('entity.combi_field_type.add_form'));
+
     $assertSession->statusCodeEquals(200);
     $this->submitForm([
       'label' => 'Promo Banner',
@@ -103,7 +104,7 @@ final class CombiFieldUiTest extends BrowserTestBase {
 
     // Sync the test runner container with config saved in the child HTTP process.
     $this->resetAll();
-    $assertSession->addressEquals('/admin/structure/combi_field/promo_banner/fields');
+    $assertSession->addressEquals(Url::fromRoute('combi_field.manage_fields', ['combi_field_type' => 'promo_banner']));
     $assertSession->pageTextContains('Saved the Promo Banner Combi field.');
 
     // Sync the test runner container with config saved in the child HTTP process.
@@ -121,16 +122,16 @@ final class CombiFieldUiTest extends BrowserTestBase {
       'label' => 'Banner Link',
     ]);
 
-    $this->drupalGet('/admin/structure/combi_field/promo_banner/fields');
+    $this->drupalGet(Url::fromRoute('combi_field.manage_fields', ['combi_field_type' => 'promo_banner']));
     $assertSession->statusCodeEquals(200);
     $assertSession->pageTextContains('Banner Heading');
     $assertSession->pageTextContains('Banner Link');
 
-    $this->drupalGet('/admin/structure/combi_field/promo_banner/form-display');
+    $this->drupalGet(Url::fromRoute('combi_field.manage_form_display', ['combi_field_type' => 'promo_banner']));
     $assertSession->statusCodeEquals(200);
     $assertSession->pageTextContains('Banner Heading');
 
-    $this->drupalGet('/admin/structure/combi_field/promo_banner/display');
+    $this->drupalGet(Url::fromRoute('combi_field.manage_display', ['combi_field_type' => 'promo_banner']));
     $assertSession->statusCodeEquals(200);
     $assertSession->pageTextContains('Banner Heading');
 
