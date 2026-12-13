@@ -65,13 +65,12 @@ final readonly class CombiGrpTypeDisplayHooks {
       return $context['entity']->getLevel();
     }
 
-    // Support explicit level view modes like "level_2" or "level_3".
     $viewMode = (string) ($context['view_mode'] ?? 'default');
     if (preg_match('/^level_(\d+)$/', $viewMode, $matches) === 1) {
       return (int) $matches[1];
     }
 
-    return 1;
+    return 0;
   }
 
 }

@@ -15,7 +15,7 @@ entity.combi_grp_type.add_form:
     _permission: 'administer combi grp types'
 
 entity.combi_grp_type.edit_form:
-  path: '/admin/structure/combi-grp-types/{combi_grp_type}'
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}'
   defaults:
     _entity_form: 'combi_grp_type.edit'
     _title: 'Edit Combi Group Type'
@@ -23,7 +23,7 @@ entity.combi_grp_type.edit_form:
     _permission: 'administer combi grp types'
 
 entity.combi_grp_type.delete_form:
-  path: '/admin/structure/combi-grp-types/{combi_grp_type}/delete'
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete'
   defaults:
     _entity_form: 'combi_grp_type.delete'
     _title: 'Delete Combi Group Type'
@@ -37,3 +37,16 @@ combi_grp_manage.settings:
     _title: 'Combi Group settings'
   requirements:
     _permission: 'administer combi grp types'
+
+combi_grp_manage.add_subgroup:
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/add-subgroup'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageAddSubgroupForm'
+    _title: 'Create new subgroup'
+  requirements:
+    _permission: 'administer combi grp types'
+  options:
+    parameters:
+      combi_grp_type:
+        type: entity:combi_grp_type
+

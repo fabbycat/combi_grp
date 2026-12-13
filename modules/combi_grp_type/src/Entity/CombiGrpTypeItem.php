@@ -97,7 +97,7 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
 
     $fields['level'] = BaseFieldDefinition::create('integer')
       ->setLabel(new TranslatableMarkup('Hierarchy level'))
-      ->setDefaultValue(1)
+      ->setDefaultValue(0)
       ->setSetting('unsigned', TRUE)
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE);
@@ -158,14 +158,14 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
    *
    */
   public function getLevel(): int {
-    return (int) ($this->get('level')->value ?? 1);
+    return (int) ($this->get('level')->value ?? 0);
   }
 
   /**
    *
    */
   public function setLevel(int $level): static {
-    $this->set('level', max(1, $level));
+    $this->set('level', max(0, $level));
     return $this;
   }
 

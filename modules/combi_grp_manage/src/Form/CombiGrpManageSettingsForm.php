@@ -11,7 +11,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 /**
  *
  */
-final class CombiGrpTypeManageSettingsForm extends ConfigFormBase {
+final class CombiGrpManageSettingsForm extends ConfigFormBase {
 
   /**
    *

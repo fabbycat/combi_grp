@@ -32,8 +32,9 @@ final readonly class CombiGrpManageEntityTypeHooks {
     $type->setFormClass('delete', CombiGrpManageTypeDeleteForm::class);
 
     $type->setLinkTemplate('collection', '/admin/structure/combi-grp-types');
-    $type->setLinkTemplate('edit-form', '/admin/structure/combi-grp-types/{combi_grp_type}');
-    $type->setLinkTemplate('delete-form', '/admin/structure/combi-grp-types/{combi_grp_type}/delete');
+    $type->setLinkTemplate('edit-form', '/admin/structure/combi-grp-types/manage/{combi_grp_type}');
+    $type->setLinkTemplate('delete-form', '/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete');
+
   }
 
 }

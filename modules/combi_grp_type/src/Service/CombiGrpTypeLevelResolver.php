@@ -47,7 +47,7 @@ final readonly class CombiGrpTypeLevelResolver implements CombiGrpTypeLevelResol
    *
    */
   public function getLevelsForField(FieldConfigInterface $fieldConfig): array {
-    $levels = $fieldConfig->getThirdPartySetting('combi_grp_type', 'levels', [1]);
+    $levels = $fieldConfig->getThirdPartySetting('combi_grp_type', 'levels', [0]);
     return array_values(array_unique(array_map('intval', (array) $levels)));
   }
 

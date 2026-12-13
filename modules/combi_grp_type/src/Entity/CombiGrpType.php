@@ -98,7 +98,7 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
    */
   public function getMaxLevel(): int {
     $levels = $this->getLevels();
-    return $levels === [] ? 1 : max(array_keys($levels));
+    return $levels === [] ? 0 : max(array_keys($levels));
   }
 
 }
