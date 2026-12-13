@@ -30,3 +30,10 @@ entity.combi_grp_type.delete_form:
   requirements:
     _permission: 'administer combi grp types'
 
+combi_grp_manage.settings:
+  path: '/admin/config/combi-groups/settings'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageSettingsForm'
+    _title: 'Combi Group settings'
+  requirements:
+    _permission: 'administer combi grp types'

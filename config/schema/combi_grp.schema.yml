@@ -1,0 +1,10 @@
+combi_grp.settings:
+  type: config_object
+  label: 'Combi Group settings'
+  mapping:
+    max_nested_groups:
+      type: integer
+      label: 'Maximum nested groups'
+    max_fields_per_group:
+      type: integer
+      label: 'Maximum fields per group'

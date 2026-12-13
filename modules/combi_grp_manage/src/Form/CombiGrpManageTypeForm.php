@@ -104,16 +104,34 @@ final class CombiGrpManageTypeForm extends BundleEntityFormBase {
       ];
     }
 
-    $form['levels_wrapper']['add_level'] = [
-      '#type' => 'submit',
-      '#value' => new TranslatableMarkup('Add another level'),
-      '#submit' => ['::addLevelSubmit'],
-      '#limit_validation_errors' => [],
-      '#ajax' => [
-        'callback' => '::levelsAjaxCallback',
-        'wrapper' => 'combi-grp-levels-wrapper',
-      ],
-    ];
+    $maxNested = (int) ($this->config('combi_grp.settings')->get('max_nested_groups') ?? 0);
+    $canAddMore = $maxNested === 0 || $levelCount < $maxNested;
+
+    if ($canAddMore) {
+      $form['levels_wrapper']['add_level'] = [
+        '#type' => 'submit',
+        '#value' => new TranslatableMarkup('Add another level'),
+        '#submit' => ['::addLevelSubmit'],
+        '#limit_validation_errors' => [],
+        '#ajax' => [
+          'callback' => '::levelsAjaxCallback',
+          'wrapper' => 'combi-grp-levels-wrapper',
+        ],
+      ];
+    }
+
+    if ($levelCount > 1) {
+      $form['levels_wrapper']['remove_level'] = [
+        '#type' => 'submit',
+        '#value' => new TranslatableMarkup('Remove last level'),
+        '#submit' => ['::removeLevelSubmit'],
+        '#limit_validation_errors' => [],
+        '#ajax' => [
+          'callback' => '::levelsAjaxCallback',
+          'wrapper' => 'combi-grp-levels-wrapper',
+        ],
+      ];
+    }
 
     if ($levelCount > 1) {
       $form['levels_wrapper']['remove_level'] = [
@@ -136,7 +154,11 @@ final class CombiGrpManageTypeForm extends BundleEntityFormBase {
    */
   public function addLevelSubmit(array &$form, FormStateInterface $form_state): void {
     $count = (int) $form_state->get('level_count');
-    $form_state->set('level_count', $count + 1);
+    $maxNested = (int) ($this->config('combi_grp.settings')->get('max_nested_groups') ?? 0);
+
+    if ($maxNested === 0 || $count < $maxNested) {
+      $form_state->set('level_count', $count + 1);
+    }
     $form_state->setRebuild();
   }
 
