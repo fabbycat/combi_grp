@@ -1,0 +1,7 @@
+name: 'Combi Group'
+type: module
+description: 'Core hierarchical tree engine, closure table API, and field-attachment contracts for nested field groups.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - drupal:field

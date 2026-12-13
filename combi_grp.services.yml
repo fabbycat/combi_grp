@@ -1,0 +1,12 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\combi_grp\Service\CombiGrpTreeManager: ~
+  Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface: '@Drupal\combi_grp\Service\CombiGrpTreeManager'
+  combi_grp.tree_manager:
+    alias: Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface
+
+  Drupal\combi_grp\Hook\CombiGrpSchemaHooks: ~
+  Drupal\combi_grp\Hook\CombiGrpEntityLifecycleHooks: ~
