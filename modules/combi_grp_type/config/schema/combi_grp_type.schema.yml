@@ -1,0 +1,28 @@
+combi_grp_type.combi_grp_type.*:
+  type: config_entity
+  label: 'Combi Group Type'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: label
+      label: 'Label'
+    description:
+      type: text
+      label: 'Description'
+    levels:
+      type: sequence
+      label: 'Defined internal levels'
+      sequence:
+        type: mapping
+        mapping:
+          level:
+            type: integer
+            label: 'Level depth number (1, 2, 3...)'
+          label:
+            type: label
+            label: 'Level label'
+          cardinality:
+            type: integer
+            label: 'Max items allowed at this level (-1 for unlimited)'

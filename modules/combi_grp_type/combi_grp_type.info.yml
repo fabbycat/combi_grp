@@ -1,0 +1,8 @@
+name: 'Combi Group Type'
+type: module
+description: 'Defines the revisionable, translatable Combi Group content entity, level-scoped bundles, and programmatic bundle builder API.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp
+  - drupal:options

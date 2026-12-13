@@ -1,0 +1,16 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\combi_grp_type\Service\CombiGrpTypeLevelResolver: ~
+  Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface: '@Drupal\combi_grp_type\Service\CombiGrpTypeLevelResolver'
+  combi_grp_type.level_resolver:
+    alias: Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface
+
+  Drupal\combi_grp_type\Service\CombiGrpTypeBundleManager: ~
+  Drupal\combi_grp_type\Contract\CombiGrpTypeBundleManagerInterface: '@Drupal\combi_grp_type\Service\CombiGrpTypeBundleManager'
+  combi_grp_type.bundle_manager:
+    alias: Drupal\combi_grp_type\Contract\CombiGrpTypeBundleManagerInterface
+
+  Drupal\combi_grp_type\Hook\CombiGrpTypeDisplayHooks: ~
