@@ -1,0 +1,9 @@
+name: 'Combi Group Manage'
+type: module
+description: 'Provides administrative UI for creating and managing Combi Group Types, internal levels, and level-scoped fields.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp_type
+  - drupal:field_ui
+

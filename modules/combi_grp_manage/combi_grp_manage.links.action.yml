@@ -1,0 +1,6 @@
+entity.combi_grp_type.add_form:
+  route_name: entity.combi_grp_type.add_form
+  title: 'Add Combi Group Type'
+  appears_on:
+    - entity.combi_grp_type.collection
+

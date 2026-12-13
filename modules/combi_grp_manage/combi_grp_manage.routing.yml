@@ -1,0 +1,32 @@
+entity.combi_grp_type.collection:
+  path: '/admin/structure/combi-grp-types'
+  defaults:
+    _entity_list: 'combi_grp_type'
+    _title: 'Combi Group Types'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.add_form:
+  path: '/admin/structure/combi-grp-types/add'
+  defaults:
+    _entity_form: 'combi_grp_type.add'
+    _title: 'Add Combi Group Type'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.edit_form:
+  path: '/admin/structure/combi-grp-types/{combi_grp_type}'
+  defaults:
+    _entity_form: 'combi_grp_type.edit'
+    _title: 'Edit Combi Group Type'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.delete_form:
+  path: '/admin/structure/combi-grp-types/{combi_grp_type}/delete'
+  defaults:
+    _entity_form: 'combi_grp_type.delete'
+    _title: 'Delete Combi Group Type'
+  requirements:
+    _permission: 'administer combi grp types'
+

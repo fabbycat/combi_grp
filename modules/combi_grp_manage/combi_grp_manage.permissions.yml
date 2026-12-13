@@ -1,0 +1,4 @@
+administer combi grp types:
+  title: 'Administer Combi Group Types'
+  description: 'Create, edit, and delete Combi Group Type bundles and manage their internal level definitions.'
+  restrict access: true
