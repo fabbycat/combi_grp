@@ -1,9 +1,0 @@
-max_depth: 3
-allowed_entity_bundles: []
-allowed_field_types:
-  string: string
-  integer: integer
-  boolean: boolean
-  email: email
-  link: link
-  entity_reference: entity_reference

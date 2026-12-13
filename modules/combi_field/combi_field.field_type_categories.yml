@@ -1,6 +1,0 @@
-combi_field:
-  label: 'Combi field'
-  description: 'Composite field groups containing nested fields and sibling items.'
-  weight: -15
-  libraries:
-    - combi_field/drupal.combi_field-icon

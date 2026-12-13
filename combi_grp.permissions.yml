@@ -1,5 +1,0 @@
-# Base administration permissions
-administer combi_grp:
-  title: 'Administer Combi Group'
-  description: 'Manage combined field definitions, allowed subfields, and nesting settings.'
-  restrict access: true

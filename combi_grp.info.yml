@@ -1,8 +1,0 @@
-name: 'Combi Group'
-type: module
-description: 'Provides the api for Combi Field: A module to create a combined field with hierarchy, parent, child and sibling relationships.'
-package: 'Field types'
-core_version_requirement: ^12
-dependencies:
-  - drupal:field
-  - drupal:field_ui
