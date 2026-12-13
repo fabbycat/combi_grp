@@ -8,5 +8,4 @@ services:
   combi_grp.tree_manager:
     alias: Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface
 
-  Drupal\combi_grp\Hook\CombiGrpSchemaHooks: ~
   Drupal\combi_grp\Hook\CombiGrpEntityLifecycleHooks: ~

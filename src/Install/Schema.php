@@ -2,19 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Drupal\combi_grp\Hook;
+namespace Drupal\combi_grp\Install;
 
-use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Extension\Install\SchemaInterface;
 
-/**
- *
- */
-final readonly class CombiGrpSchemaHooks {
+final class Schema implements SchemaInterface {
 
-  /**
- *
- */
-  #[Hook('schema')]
   public function schema(): array {
     return [
       'combi_grp_tree' => [
