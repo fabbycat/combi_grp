@@ -15,8 +15,8 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  */
 #[ConfigEntityType(
   id: 'combi_grp_type',
-  label: new TranslatableMarkup('Combi Group Type'),
-  label_collection: new TranslatableMarkup('Combi Group Types'),
+  label: new TranslatableMarkup('Combi group type'),
+  label_collection: new TranslatableMarkup('Combi group types'),
   label_singular: new TranslatableMarkup('combi group type'),
   label_plural: new TranslatableMarkup('combi group types'),
   config_prefix: 'combi_grp_type',
@@ -66,11 +66,11 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
    */
   public function getLevels(): array {
     $definitions = [];
-    foreach ($this->levels as $raw) {
+    foreach ($this->levels as $key => $raw) {
       $def = CombiGrpTypeLevelDefinition::fromArray($raw);
-      $definitions[$def->level] = $def;
+      $mapKey = $def->machineName !== '' ? $def->machineName : (string) $key;
+      $definitions[$mapKey] = $def;
     }
-    ksort($definitions);
     return $definitions;
   }
 
@@ -78,7 +78,12 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
    *
    */
   public function getLevelDefinition(int $level): ?CombiGrpTypeLevelDefinition {
-    return $this->getLevels()[$level] ?? NULL;
+    foreach ($this->getLevels() as $def) {
+      if ($def->level === $level) {
+        return $def;
+      }
+    }
+    return NULL;
   }
 
   /**
@@ -87,9 +92,9 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
   public function setLevels(array $levels): static {
     $this->levels = [];
     foreach ($levels as $levelDef) {
-      $this->levels[$levelDef->level] = $levelDef->toArray();
+      $key = $levelDef->machineName !== '' ? $levelDef->machineName : (string) $levelDef->level;
+      $this->levels[$key] = $levelDef->toArray();
     }
-    ksort($this->levels);
     return $this;
   }
 
@@ -98,7 +103,11 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
    */
   public function getMaxLevel(): int {
     $levels = $this->getLevels();
-    return $levels === [] ? 0 : max(array_keys($levels));
+    if ($levels === []) {
+      return 0;
+    }
+    $depths = array_map(static fn(CombiGrpTypeLevelDefinition $d): int => $d->level, $levels);
+    return max($depths);
   }
 
 }

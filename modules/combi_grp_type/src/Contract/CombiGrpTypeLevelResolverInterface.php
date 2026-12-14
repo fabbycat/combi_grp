@@ -17,9 +17,19 @@ interface CombiGrpTypeLevelResolverInterface {
   public function getFieldNamesForLevel(string $bundle, int $level): array;
 
   /**
+   * @return string[]
+   */
+  public function getFieldNamesForSubgroup(string $bundle, string $subgroupMachineName): array;
+
+  /**
    * @return int[]
    */
   public function getLevelsForField(FieldConfigInterface $fieldConfig): array;
+
+  /**
+   * @return string[]
+   */
+  public function getSubgroupsForField(FieldConfigInterface $fieldConfig): array;
 
   /**
    * @param int[] $levels
@@ -27,8 +37,18 @@ interface CombiGrpTypeLevelResolverInterface {
   public function assignFieldToLevels(FieldConfigInterface $fieldConfig, array $levels): void;
 
   /**
+   * @param string[] $subgroups
+   */
+  public function assignFieldToSubgroups(FieldConfigInterface $fieldConfig, array $subgroups): void;
+
+  /**
    *
    */
   public function isFieldActiveAtLevel(FieldConfigInterface $fieldConfig, int $level): bool;
+
+  /**
+   *
+   */
+  public function isFieldActiveInSubgroup(FieldConfigInterface $fieldConfig, string $subgroupMachineName): bool;
 
 }

@@ -22,8 +22,8 @@ use Drupal\user\EntityOwnerTrait;
  */
 #[ContentEntityType(
   id: 'combi_grp',
-  label: new TranslatableMarkup('Combi Group Item'),
-  label_collection: new TranslatableMarkup('Combi Group Items'),
+  label: new TranslatableMarkup('Combi group item'),
+  label_collection: new TranslatableMarkup('Combi group items'),
   label_singular: new TranslatableMarkup('combi group item'),
   label_plural: new TranslatableMarkup('combi group items'),
   entity_keys: [

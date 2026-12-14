@@ -1,52 +1,62 @@
 entity.combi_grp_type.collection:
-  path: '/admin/structure/combi-grp-types'
+  path: "/admin/structure/combi-grp-types"
   defaults:
-    _entity_list: 'combi_grp_type'
-    _title: 'Combi Group Types'
+    _entity_list: "combi_grp_type"
+    _title: "Combi group types"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
 
 entity.combi_grp_type.add_form:
-  path: '/admin/structure/combi-grp-types/add'
+  path: "/admin/structure/combi-grp-types/add"
   defaults:
-    _entity_form: 'combi_grp_type.add'
-    _title: 'Add Combi Group Type'
+    _entity_form: "combi_grp_type.add"
+    _title: "Add combi group type"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
 
 entity.combi_grp_type.edit_form:
-  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}'
+  path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}"
   defaults:
-    _entity_form: 'combi_grp_type.edit'
-    _title: 'Edit Combi Group Type'
+    _entity_form: "combi_grp_type.edit"
+    _title: "Edit combi group type"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
 
 entity.combi_grp_type.delete_form:
-  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete'
+  path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete"
   defaults:
-    _entity_form: 'combi_grp_type.delete'
-    _title: 'Delete Combi Group Type'
+    _entity_form: "combi_grp_type.delete"
+    _title: "Delete combi group type"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
 
 combi_grp_manage.settings:
-  path: '/admin/config/combi-groups/settings'
+  path: "/admin/config/combi-groups/settings"
   defaults:
     _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageSettingsForm'
-    _title: 'Combi Group settings'
+    _title: "Combi group settings"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
 
 combi_grp_manage.add_subgroup:
-  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/add-subgroup'
+  path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}/add-subgroup"
   defaults:
     _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageAddSubgroupForm'
-    _title: 'Create new subgroup'
+    _title: "Create new subgroup"
   requirements:
-    _permission: 'administer combi grp types'
+    _permission: "administer combi grp types"
   options:
     parameters:
       combi_grp_type:
         type: entity:combi_grp_type
-
+combi_grp_manage.delete_subgroup:
+  path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete-subgroup/{subgroup}"
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageDeleteSubgroupForm'
+    _title: "Delete subgroup"
+  requirements:
+    _permission: "administer combi grp types"
+  options:
+    parameters:
+      combi_grp_type:
+        type: entity:combi_grp_type

@@ -18,9 +18,9 @@ final class CombiGrpManageListBuilder extends ConfigEntityListBuilder {
    *
    */
   public function buildHeader(): array {
-    $header['label'] = new TranslatableMarkup('Combi Group Type');
+    $header['label'] = new TranslatableMarkup('Combi group type');
     $header['id'] = new TranslatableMarkup('Machine name');
-    $header['levels'] = new TranslatableMarkup('Defined Levels');
+    $header['levels'] = new TranslatableMarkup('Defined levels');
     $header['description'] = new TranslatableMarkup('Description');
     return $header + parent::buildHeader();
   }

@@ -12,7 +12,9 @@ final readonly class CombiGrpTypeLevelDefinition {
   public function __construct(
     public int $level,
     public string $label,
+    public string $machineName = '',
     public ?int $parentLevel = NULL,
+    public string $parentMachineName = '',
     public int $cardinality = -1,
   ) {}
 
@@ -23,7 +25,9 @@ final readonly class CombiGrpTypeLevelDefinition {
     return [
       'level' => $this->level,
       'label' => $this->label,
+      'machine_name' => $this->machineName,
       'parent_level' => $this->parentLevel,
+      'parent_machine_name' => $this->parentMachineName,
       'cardinality' => $this->cardinality,
     ];
   }
@@ -38,9 +42,11 @@ final readonly class CombiGrpTypeLevelDefinition {
     return new self(
       level: $level,
       label: (string) ($data['label'] ?? "Level $level"),
+      machineName: (string) ($data['machine_name'] ?? "level_$level"),
       parentLevel: array_key_exists('parent_level', $data) && $data['parent_level'] !== NULL
         ? (int) $data['parent_level']
         : $defaultParent,
+      parentMachineName: (string) ($data['parent_machine_name'] ?? ''),
       cardinality: (int) ($data['cardinality'] ?? -1),
     );
   }

@@ -1,11 +1,11 @@
 entity.combi_grp_type.collection:
-  title: 'Combi Group Types'
+  title: 'Combi group types'
   route_name: entity.combi_grp_type.collection
   parent: system.admin_structure
   description: 'Manage nested field group bundles and their internal levels.'
 
 combi_grp_manage.settings:
-  title: 'Combi Group settings'
+  title: 'Combi group settings'
   route_name: combi_grp_manage.settings
   parent: system.admin_config_content
-  description: 'Configure global limits for nested Combi Groups and fields per group.'
+  description: 'Configure global limits for nested combi groups and fields per group.'

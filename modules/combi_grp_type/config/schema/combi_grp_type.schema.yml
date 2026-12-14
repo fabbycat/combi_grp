@@ -23,11 +23,16 @@ combi_grp_type.combi_grp_type.*:
           label:
             type: label
             label: 'Level label'
+          machine_name:
+            type: string
+            label: 'Subgroup machine name'
           parent_level:
             type: integer
             nullable: true
             label: 'Parent level number (null for Level 0 root)'
+          parent_machine_name:
+            type: string
+            label: 'Parent subgroup machine name'
           cardinality:
             type: integer
             label: 'Max items allowed at this level (-1 for unlimited)'
-

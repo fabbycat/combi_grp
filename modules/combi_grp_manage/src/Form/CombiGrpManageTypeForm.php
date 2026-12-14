@@ -59,7 +59,7 @@ final class CombiGrpManageTypeForm extends BundleEntityFormBase {
 
     $status = parent::save($form, $form_state);
 
-    $this->messenger()->addStatus(new TranslatableMarkup('Saved Combi Group Type %label.', [
+    $this->messenger()->addStatus(new TranslatableMarkup('Saved combi group type %label.', [
       '%label' => $bundle->label(),
     ]));
 

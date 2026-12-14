@@ -112,6 +112,10 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function removeHostTree(string $hostType, string $hostId): void {
+    if (!$this->database->schema()->tableExists('combi_grp_tree')) {
+      return;
+    }
+
     $this->database->delete('combi_grp_tree')
       ->condition('host_type', $hostType)
       ->condition('host_id', $hostId)

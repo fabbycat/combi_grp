@@ -1,6 +1,6 @@
 combi_grp.settings:
   type: config_object
-  label: 'Combi Group settings'
+  label: 'Combi group settings'
   mapping:
     max_nested_groups:
       type: integer

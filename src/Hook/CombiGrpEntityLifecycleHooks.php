@@ -6,6 +6,7 @@ namespace Drupal\combi_grp\Hook;
 
 use Drupal\combi_grp\Contract\CombiGrpItemInterface;
 use Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 
@@ -24,7 +25,6 @@ final readonly class CombiGrpEntityLifecycleHooks {
   #[Hook('entity_insert')]
   #[Hook('entity_update')]
   public function onItemSave(EntityInterface $entity): void {
-
     if ($entity instanceof CombiGrpItemInterface) {
       $this->treeManager->syncItem($entity);
     }
@@ -40,7 +40,9 @@ final readonly class CombiGrpEntityLifecycleHooks {
       return;
     }
 
-    $this->treeManager->removeHostTree($entity->getEntityTypeId(), (string) $entity->id());
+    if ($entity instanceof ContentEntityInterface && $entity->id() !== NULL) {
+      $this->treeManager->removeHostTree($entity->getEntityTypeId(), (string) $entity->id());
+    }
   }
 
 }
