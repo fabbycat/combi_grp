@@ -66,7 +66,6 @@ final readonly class CombiGrpManageFieldUiHooks {
           'class' => ['combi-grp-subgroup-row'],
           'style' => 'background-color: var(--color-bg-neutral-subtle, rgba(255, 255, 255, 0.06)); color: inherit; font-weight: 600;',
         ],
-        '#row_type' => 'group',
         'human_name' => [
           '#markup' => new TranslatableMarkup('@indent<strong>@label</strong> <span class="description">(Subgroup · Level @level)</span>', [
             '@indent' => $indent,

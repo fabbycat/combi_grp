@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+declare(strict_types=1);
+
 namespace Drupal\combi_grp_manage;
 
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
@@ -43,25 +45,82 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
       return $build;
     }
 
+    // Index existing rows by short field_name (Drupal keys them as "combi_grp.{bundle}.{field_name}").
     $existingRows = $build['table']['#rows'];
-    $newRows = [];
-    $placedFields = [];
+    $rowsByFieldName = [];
+    $rowKeyByFieldName = [];
 
-    // 1. Place Root (Level 0) fields at the top.
+    foreach ($existingRows as $rowKey => $row) {
+      $parts = explode('.', (string) $rowKey);
+      $shortName = end($parts);
+      $rowsByFieldName[$shortName] = $row;
+      $rowKeyByFieldName[$shortName] = $rowKey;
+    }
+
+    $newRows = [];
+    $placedKeys = [];
+
+    // 1. Place Root (Level 0) fields at the top with no indentation.
     foreach ($this->levelResolver->getFieldNamesForSubgroup($target_bundle, 'root') as $fieldName) {
-      if (isset($existingRows[$fieldName])) {
-        $newRows[$fieldName] = $existingRows[$fieldName];
-        $placedFields[$fieldName] = TRUE;
+      if (isset($rowsByFieldName[$fieldName])) {
+        $origKey = $rowKeyByFieldName[$fieldName];
+        $newRows[$origKey] = $rowsByFieldName[$fieldName];
+        $placedKeys[$origKey] = TRUE;
       }
     }
 
-    // 2. Render each subgroup row followed by its assigned fields.
-    foreach ($this->buildSubgroupTree($bundle->getLevels()) as $subgroup) {
+    // 2. Recursively render each subgroup -> its fields -> its child subgroups.
+    $this->appendSubgroupBranch(
+      levels: $bundle->getLevels(),
+      parentMachineName: '',
+      targetBundle: $target_bundle,
+      rowsByFieldName: $rowsByFieldName,
+      rowKeyByFieldName: $rowKeyByFieldName,
+      newRows: $newRows,
+      placedKeys: $placedKeys,
+    );
+
+    // 3. Keep any unassigned fields visible at the bottom.
+    foreach ($existingRows as $origKey => $row) {
+      if (!isset($placedKeys[$origKey])) {
+        $newRows[$origKey] = $row;
+      }
+    }
+
+    $build['table']['#rows'] = $newRows;
+    return $build;
+  }
+
+  /**
+   * Recursively appends a subgroup row, its direct fields, and its nested child subgroups.
+   *
+   * @param array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition> $levels
+   */
+  private function appendSubgroupBranch(
+    array $levels,
+    string $parentMachineName,
+    string $targetBundle,
+    array $rowsByFieldName,
+    array $rowKeyByFieldName,
+    array &$newRows,
+    array &$placedKeys,
+  ): void {
+    foreach ($levels as $subgroup) {
+      if ($subgroup->level === 0 || $subgroup->machineName === '') {
+        continue;
+      }
+
+      $currentParent = $subgroup->parentMachineName === 'root' ? '' : $subgroup->parentMachineName;
+      if ($currentParent !== $parentMachineName) {
+        continue;
+      }
+
       $subKey = 'subgroup__' . $subgroup->machineName;
-      $indent = str_repeat('— ', $subgroup->level);
+      $subPaddingPx = max(0, ($subgroup->level - 1) * 24);
+      $subPrefix = $subgroup->level > 1 ? str_repeat('— ', $subgroup->level - 1) : '';
 
       $addFieldUrl = Url::fromRoute('field_ui.field_storage_config_add_combi_grp', [
-        'combi_grp_type' => $target_bundle,
+        'combi_grp_type' => $targetBundle,
       ], [
         'query' => ['subgroup' => $subgroup->machineName],
         'attributes' => [
@@ -72,7 +131,7 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
       ]);
 
       $deleteUrl = Url::fromRoute('combi_grp_manage.delete_subgroup', [
-        'combi_grp_type' => $target_bundle,
+        'combi_grp_type' => $targetBundle,
         'subgroup' => $subgroup->machineName,
       ], [
         'attributes' => [
@@ -82,22 +141,20 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
         ],
       ]);
 
+      // Match Drupal 12's exact 3-column table structure: label, field_type, operations.
       $newRows[$subKey] = [
         'class' => ['combi-grp-subgroup-row', 'combi-grp-level-' . $subgroup->level],
         'style' => 'background-color: var(--color-bg-neutral-subtle, rgba(255, 255, 255, 0.06)); color: inherit; font-weight: 600;',
         'data' => [
           'label' => [
+            'style' => 'padding-left: ' . $subPaddingPx . 'px;',
             'data' => [
-              '#markup' => new TranslatableMarkup('@indent<strong>@label</strong> <span class="description">(Subgroup · Level @level)</span>', [
-                '@indent' => $indent,
+              '#markup' => new TranslatableMarkup('@prefix<strong>@label</strong> <span class="description">(<code>@machine</code> · Level @level)</span>', [
+                '@prefix' => $subPrefix,
                 '@label' => $subgroup->label,
+                '@machine' => $subgroup->machineName,
                 '@level' => $subgroup->level,
               ]),
-            ],
-          ],
-          'field_name' => [
-            'data' => [
-              '#markup' => '<code>' . htmlspecialchars($subgroup->machineName, ENT_QUOTES, 'UTF-8') . '</code>',
             ],
           ],
           'field_type' => new TranslatableMarkup('Subgroup wrapper'),
@@ -119,56 +176,48 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
         ],
       ];
 
-      $fieldIndent = str_repeat('— ', $subgroup->level + 1);
-      foreach ($this->levelResolver->getFieldNamesForSubgroup($target_bundle, $subgroup->machineName) as $fieldName) {
-        if (!isset($existingRows[$fieldName])) {
+      // Render direct fields belonging to this subgroup, indented one step deeper than the subgroup.
+      $fieldPaddingPx = $subgroup->level * 24;
+      foreach ($this->levelResolver->getFieldNamesForSubgroup($targetBundle, $subgroup->machineName) as $fieldName) {
+        if (!isset($rowsByFieldName[$fieldName])) {
           continue;
         }
-        $placedFields[$fieldName] = TRUE;
-        $fieldRow = $existingRows[$fieldName];
 
-        if (isset($fieldRow['data']['label']['data']['#title'])) {
-          $fieldRow['data']['label']['data']['#title'] = $fieldIndent . $fieldRow['data']['label']['data']['#title'];
+        $origKey = $rowKeyByFieldName[$fieldName];
+        $placedKeys[$origKey] = TRUE;
+        $fieldRow = $rowsByFieldName[$fieldName];
+
+        $fieldRow['class'][] = 'combi-grp-nested-field';
+        if (isset($fieldRow['data']['label']['data']) && is_array($fieldRow['data']['label']['data'])) {
+          $fieldRow['data']['label']['style'] = 'padding-left: ' . $fieldPaddingPx . 'px;';
+          if (isset($fieldRow['data']['label']['data']['#title'])) {
+            $fieldRow['data']['label']['data']['#title'] = '— ' . $fieldRow['data']['label']['data']['#title'];
+          }
+          elseif (isset($fieldRow['data']['label']['data']['#markup'])) {
+            $fieldRow['data']['label']['data']['#markup'] = '— ' . $fieldRow['data']['label']['data']['#markup'];
+          }
         }
         elseif (isset($fieldRow['data']['label']) && is_string($fieldRow['data']['label'])) {
-          $fieldRow['data']['label'] = $fieldIndent . $fieldRow['data']['label'];
+          $fieldRow['data']['label'] = [
+            'style' => 'padding-left: ' . $fieldPaddingPx . 'px;',
+            'data' => ['#markup' => '— ' . $fieldRow['data']['label']],
+          ];
         }
 
         $newRows[$subKey . '__' . $fieldName] = $fieldRow;
       }
-    }
 
-    // 3. Keep any unplaced fields visible.
-    foreach ($existingRows as $fieldName => $row) {
-      if (!isset($placedFields[$fieldName])) {
-        $newRows[$fieldName] = $row;
-      }
+      // Recursively render any child subgroups nested inside this subgroup.
+      $this->appendSubgroupBranch(
+        levels: $levels,
+        parentMachineName: $subgroup->machineName,
+        targetBundle: $targetBundle,
+        rowsByFieldName: $rowsByFieldName,
+        rowKeyByFieldName: $rowKeyByFieldName,
+        newRows: $newRows,
+        placedKeys: $placedKeys,
+      );
     }
-
-    $build['table']['#rows'] = $newRows;
-    return $build;
-  }
-
-  /**
-   * @param array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition> $levels
-   * @return \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition[]
-   */
-  private function buildSubgroupTree(array $levels, string $parentMachineName = ''): array {
-    $ordered = [];
-    foreach ($levels as $def) {
-      if ($def->level === 0 || $def->machineName === '') {
-        continue;
-      }
-      $currentParent = $def->parentMachineName === 'root' ? '' : $def->parentMachineName;
-      if ($currentParent === $parentMachineName) {
-        array_push($ordered, $def);
-        $children = $this->buildSubgroupTree($levels, $def->machineName);
-        if ($children !== []) {
-          array_push($ordered, ...$children);
-        }
-      }
-    }
-    return $ordered;
   }
 
 }
