@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\Service;
 
+use Drupal\combi_grp\Install\Schema;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Drupal\Core\Entity\RevisionableStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -18,19 +19,53 @@ use Drupal\combi_grp\CombiGrpTreeEvents;
 /**
  *
  */
-final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
+/**
+ * Add this property to CombiGrpTreeManager (note: remove `readonly` from the class
+ *declaration so `$tableChecked` can be cached in memory per request):
+ */
+final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
+
+  private bool $tableChecked = FALSE;
 
   public function __construct(
-    private Connection $database,
-    private EntityTypeManagerInterface $entityTypeManager,
-    private EntityRepositoryInterface $entityRepository,
-    private EventDispatcherInterface $eventDispatcher,
+    private readonly Connection $database,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly EntityRepositoryInterface $entityRepository,
+    private readonly EventDispatcherInterface $eventDispatcher,
   ) {}
 
   /**
    *
    */
+  public function ensureTableExists(): void {
+    if ($this->tableChecked) {
+      return;
+    }
+
+    $schema = $this->database->schema();
+    if (!$schema->tableExists('combi_grp_tree')) {
+      $schema->createTable('combi_grp_tree', (new Schema())->schema()['combi_grp_tree']);
+    }
+
+    $this->tableChecked = TRUE;
+  }
+
+  /**
+   *
+   */
+  public function dropTable(): void {
+    $schema = $this->database->schema();
+    if ($schema->tableExists('combi_grp_tree')) {
+      $schema->dropTable('combi_grp_tree');
+    }
+    $this->tableChecked = FALSE;
+  }
+
+  /**
+   *
+   */
   public function syncItem(CombiGrpItemInterface $item): void {
+    $this->ensureTableExists();
     $coord = $item->getTreeCoordinate();
 
     $this->database->delete('combi_grp_tree')
@@ -94,6 +129,7 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function removeItem(CombiGrpItemInterface $item): void {
+    $this->ensureTableExists();
     $coord = $item->getTreeCoordinate();
 
     $or = $this->database->condition('OR')
@@ -126,6 +162,7 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function getAncestors(CombiGrpItemInterface $item): array {
+    $this->ensureTableExists();
     $vids = $this->database->select('combi_grp_tree', 't')
       ->fields('t', ['ancestor_vid'])
       ->condition('entity_type_id', $item->getEntityTypeId())
@@ -155,6 +192,7 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function getChildren(CombiGrpItemInterface $item): array {
+    $this->ensureTableExists();
     $vids = $this->database->select('combi_grp_tree', 't')
       ->fields('t', ['descendant_vid'])
       ->condition('entity_type_id', $item->getEntityTypeId())
@@ -173,6 +211,7 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function getSiblings(CombiGrpItemInterface $item, bool $includeSelf = FALSE): array {
+    $this->ensureTableExists();
     $parentVid = $item->getParentRevisionId();
     $entityTypeId = $item->getEntityTypeId();
 
@@ -216,6 +255,7 @@ final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface
    *
    */
   public function getDescendants(CombiGrpItemInterface $item, ?int $maxDepth = NULL): array {
+    $this->ensureTableExists();
     $query = $this->database->select('combi_grp_tree', 't')
       ->fields('t', ['descendant_vid'])
       ->condition('entity_type_id', $item->getEntityTypeId())

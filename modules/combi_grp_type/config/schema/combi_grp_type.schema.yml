@@ -1,6 +1,6 @@
 combi_grp_type.combi_grp_type.*:
   type: config_entity
-  label: 'Combi Group Type'
+  label: 'Combi Group'
   mapping:
     id:
       type: string

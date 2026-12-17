@@ -7,6 +7,7 @@ namespace Drupal\combi_grp_manage\Form;
 use Drupal\Core\Entity\BundleEntityFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_ui\FieldUI;
 
 /**
  *
@@ -53,17 +54,39 @@ final class CombiGrpManageTypeForm extends BundleEntityFormBase {
   /**
    *
    */
+  protected function actions(array $form, FormStateInterface $form_state): array {
+    $actions = parent::actions($form, $form_state);
+
+    if ($this->moduleHandler->moduleExists('field_ui') && $this->entity->isNew()) {
+      $actions['save_continue'] = $actions['submit'];
+      $actions['save_continue']['#value'] = new TranslatableMarkup('Save and manage fields');
+      $actions['save_continue']['#redirect'] = TRUE;
+    }
+
+    return $actions;
+  }
+
+  /**
+   *
+   */
   public function save(array $form, FormStateInterface $form_state): int {
     /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeInterface $bundle */
     $bundle = $this->entity;
 
     $status = parent::save($form, $form_state);
 
-    $this->messenger()->addStatus(new TranslatableMarkup('Saved combi group type %label.', [
+    $this->messenger()->addStatus(new TranslatableMarkup('Saved combi group %label.', [
       '%label' => $bundle->label(),
     ]));
 
-    $form_state->setRedirectUrl($bundle->toUrl('collection'));
+    $trigger = $form_state->getTriggeringElement();
+    if (!empty($trigger['#redirect'])) {
+      $form_state->setRedirectUrl(FieldUI::getOverviewRouteInfo('combi_grp', $bundle->id()));
+    }
+    else {
+      $form_state->setRedirectUrl($bundle->toUrl('collection'));
+    }
+
     return $status;
   }
 

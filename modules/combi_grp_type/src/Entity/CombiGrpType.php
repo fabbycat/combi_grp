@@ -15,10 +15,10 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  */
 #[ConfigEntityType(
   id: 'combi_grp_type',
-  label: new TranslatableMarkup('Combi group type'),
-  label_collection: new TranslatableMarkup('Combi group types'),
-  label_singular: new TranslatableMarkup('combi group type'),
-  label_plural: new TranslatableMarkup('combi group types'),
+  label: new TranslatableMarkup('Combi group'),
+  label_collection: new TranslatableMarkup('Combi groups'),
+  label_singular: new TranslatableMarkup('combi group'),
+  label_plural: new TranslatableMarkup('combi groups'),
   config_prefix: 'combi_grp_type',
   entity_keys: [
     'id' => 'id',

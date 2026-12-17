@@ -28,8 +28,7 @@ final readonly class CombiGrpTypeDisplayHooks {
       return;
     }
 
-    $level = $this->resolveContextLevel($context);
-    $activeFields = $this->levelResolver->getFieldNamesForLevel($context['bundle'], $level);
+    $activeFields = $this->resolveActiveFields($context);
 
     foreach (array_keys($formDisplay->getComponents()) as $componentName) {
       if (str_starts_with($componentName, 'field_') && !in_array($componentName, $activeFields, TRUE)) {
@@ -47,8 +46,7 @@ final readonly class CombiGrpTypeDisplayHooks {
       return;
     }
 
-    $level = $this->resolveContextLevel($context);
-    $activeFields = $this->levelResolver->getFieldNamesForLevel($context['bundle'], $level);
+    $activeFields = $this->resolveActiveFields($context);
 
     foreach (array_keys($viewDisplay->getComponents()) as $componentName) {
       if (str_starts_with($componentName, 'field_') && !in_array($componentName, $activeFields, TRUE)) {
@@ -58,19 +56,30 @@ final readonly class CombiGrpTypeDisplayHooks {
   }
 
   /**
-   *
+   * @return string[]
    */
-  private function resolveContextLevel(array $context): int {
+  private function resolveActiveFields(array $context): array {
+    $bundle = (string) $context['bundle'];
+
+    // 1. Prefer the exact subgroup machine name when a concrete entity is in context.
     if (isset($context['entity']) && $context['entity'] instanceof CombiGrpTypeEntityInterface) {
-      return $context['entity']->getLevel();
+      return $this->levelResolver->getFieldNamesForSubgroup($bundle, $context['entity']->getSubgroup());
     }
 
+    // 2. Support explicit subgroup view modes (e.g. "subgroup_address").
     $viewMode = (string) ($context['view_mode'] ?? 'default');
-    if (preg_match('/^level_(\d+)$/', $viewMode, $matches) === 1) {
-      return (int) $matches[1];
+    if (str_starts_with($viewMode, 'subgroup_')) {
+      $subgroupName = substr($viewMode, strlen('subgroup_'));
+      return $this->levelResolver->getFieldNamesForSubgroup($bundle, $subgroupName);
     }
 
-    return 0;
+    // 3. Support explicit numeric level view modes (e.g. "level_1").
+    if (preg_match('/^level_(\d+)$/', $viewMode, $matches) === 1) {
+      return $this->levelResolver->getFieldNamesForLevel($bundle, (int) $matches[1]);
+    }
+
+    // 4. Default to root (Level 0) fields.
+    return $this->levelResolver->getFieldNamesForSubgroup($bundle, 'root');
   }
 
 }

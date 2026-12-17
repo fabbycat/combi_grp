@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\Install;
 
-use Drupal\Core\Extension\Install\SchemaInterface;
+/**
+ *
+ */
+final readonly class Schema {
 
-final class Schema implements SchemaInterface {
-
+  /**
+   *
+   */
   public function schema(): array {
     return [
       'combi_grp_tree' => [

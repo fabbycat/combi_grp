@@ -17,7 +17,7 @@ final class CombiGrpManageTypeDeleteForm extends EntityDeleteForm {
    *
    */
   public function getQuestion(): TranslatableMarkup {
-    return new TranslatableMarkup('Are you sure you want to delete the combi group type %name?', [
+    return new TranslatableMarkup('Are you sure you want to delete the combi group, %name?', [
       '%name' => $this->entity->label(),
     ]);
   }
@@ -29,7 +29,7 @@ final class CombiGrpManageTypeDeleteForm extends EntityDeleteForm {
     $label = $this->entity->label();
     parent::submitForm($form, $form_state);
 
-    $this->messenger()->addStatus(new TranslatableMarkup('Deleted combi group type %label.', [
+    $this->messenger()->addStatus(new TranslatableMarkup('Deleted combi group,  %label.', [
       '%label' => $label,
     ]));
 

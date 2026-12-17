@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\Hook;
 
+use Drupal\Core\Entity\Display\EntityDisplayInterface;
 use Drupal\combi_grp\Contract\CombiGrpItemInterface;
 use Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
@@ -33,6 +34,23 @@ final readonly class CombiGrpEntityLifecycleHooks {
   /**
  *
  */
+  #[Hook('entity_view_display_presave')]
+  #[Hook('entity_form_display_presave')]
+  public function onDisplayPresave(EntityInterface $entity): void {
+    if (!$entity instanceof EntityDisplayInterface) {
+      return;
+    }
+
+    foreach ($entity->getComponents() as $name => $options) {
+      if (($options['type'] ?? '') === 'hidden') {
+        $entity->removeComponent($name);
+      }
+    }
+  }
+
+  /**
+ *
+ */
   #[Hook('entity_delete')]
   public function onItemDelete(EntityInterface $entity): void {
     if ($entity instanceof CombiGrpItemInterface) {
@@ -42,6 +60,16 @@ final readonly class CombiGrpEntityLifecycleHooks {
 
     if ($entity instanceof ContentEntityInterface && $entity->id() !== NULL) {
       $this->treeManager->removeHostTree($entity->getEntityTypeId(), (string) $entity->id());
+    }
+  }
+
+  /**
+ *
+ */
+  #[Hook('modules_uninstalled')]
+  public function onModulesUninstalled(array $modules): void {
+    if (in_array('combi_grp', $modules, TRUE) && method_exists($this->treeManager, 'dropTable')) {
+      $this->treeManager->dropTable();
     }
   }
 

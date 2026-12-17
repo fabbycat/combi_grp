@@ -19,3 +19,7 @@ services:
   Drupal\combi_grp_type\Contract\CombiGrpTypeQuotaValidatorInterface: '@Drupal\combi_grp_type\Service\CombiGrpTypeQuotaValidator'
   combi_grp_type.quota_validator:
     alias: Drupal\combi_grp_type\Contract\CombiGrpTypeQuotaValidatorInterface
+
+  Drupal\combi_grp_type\Hook\CombiGrpTypeFieldInfoHooks: ~
+
+  Drupal\combi_grp_type\EventSubscriber\CombiGrpTypeFieldDerivativesSubscriber: ~

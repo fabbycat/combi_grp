@@ -60,6 +60,13 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
    */
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
     $fields = parent::baseFieldDefinitions($entity_type);
+
+    if (isset($fields['revision_log_message']) && $fields['revision_log_message'] instanceof BaseFieldDefinition) {
+      $fields['revision_log_message']
+        ->setDisplayOptions('form', ['region' => 'hidden'])
+        ->setDisplayConfigurable('form', FALSE);
+    }
+
     $fields += static::ownerBaseFieldDefinitions($entity_type);
 
     $fields['host_type'] = BaseFieldDefinition::create('string')
@@ -102,6 +109,14 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE);
 
+    $fields['subgroup'] = BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Subgroup machine name'))
+      ->setDefaultValue('root')
+      ->setSetting('max_length', 32)
+      ->setSetting('is_ascii', TRUE)
+      ->setRevisionable(TRUE)
+      ->setTranslatable(FALSE);
+
     $fields['weight'] = BaseFieldDefinition::create('integer')
       ->setLabel(new TranslatableMarkup('Weight'))
       ->setDefaultValue(0)
@@ -128,6 +143,21 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
     }
 
     return $fields;
+  }
+
+  /**
+   *
+   */
+  public function getSubgroup(): string {
+    return (string) ($this->get('subgroup')->value ?? 'root');
+  }
+
+  /**
+   *
+   */
+  public function setSubgroup(string $subgroup): static {
+    $this->set('subgroup', $subgroup !== '' ? $subgroup : 'root');
+    return $this;
   }
 
   /**

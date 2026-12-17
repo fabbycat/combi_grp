@@ -1,0 +1,4 @@
+combi_grp:
+  label: 'Combi Group'
+  description: 'Hierarchical and nested field group references.'
+  weight: 50

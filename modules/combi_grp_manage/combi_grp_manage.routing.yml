@@ -2,7 +2,7 @@ entity.combi_grp_type.collection:
   path: "/admin/structure/combi-grp-types"
   defaults:
     _entity_list: "combi_grp_type"
-    _title: "Combi group types"
+    _title: "Combi groups"
   requirements:
     _permission: "administer combi grp types"
 
@@ -10,7 +10,7 @@ entity.combi_grp_type.add_form:
   path: "/admin/structure/combi-grp-types/add"
   defaults:
     _entity_form: "combi_grp_type.add"
-    _title: "Add combi group type"
+    _title: "Add combi group"
   requirements:
     _permission: "administer combi grp types"
 
@@ -18,7 +18,7 @@ entity.combi_grp_type.edit_form:
   path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}"
   defaults:
     _entity_form: "combi_grp_type.edit"
-    _title: "Edit combi group type"
+    _title: "Edit combi group"
   requirements:
     _permission: "administer combi grp types"
 
@@ -26,7 +26,7 @@ entity.combi_grp_type.delete_form:
   path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete"
   defaults:
     _entity_form: "combi_grp_type.delete"
-    _title: "Delete combi group type"
+    _title: "Delete combi group"
   requirements:
     _permission: "administer combi grp types"
 
@@ -49,6 +49,7 @@ combi_grp_manage.add_subgroup:
     parameters:
       combi_grp_type:
         type: entity:combi_grp_type
+
 combi_grp_manage.delete_subgroup:
   path: "/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete-subgroup/{subgroup}"
   defaults:
@@ -60,3 +61,4 @@ combi_grp_manage.delete_subgroup:
     parameters:
       combi_grp_type:
         type: entity:combi_grp_type
+

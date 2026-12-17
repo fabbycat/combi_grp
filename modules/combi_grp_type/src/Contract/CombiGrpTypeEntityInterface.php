@@ -29,4 +29,14 @@ interface CombiGrpTypeEntityInterface extends CombiGrpItemInterface, EntityChang
    */
   public function setParentItem(?CombiGrpItemInterface $parent): static;
 
+  /**
+   *
+   */
+  public function getSubgroup(): string;
+
+  /**
+   *
+   */
+  public function setSubgroup(string $subgroup): static;
+
 }

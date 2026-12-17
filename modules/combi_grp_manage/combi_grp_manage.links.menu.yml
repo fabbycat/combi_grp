@@ -1,8 +1,8 @@
 entity.combi_grp_type.collection:
-  title: 'Combi group types'
+  title: 'Combi groups'
   route_name: entity.combi_grp_type.collection
   parent: system.admin_structure
-  description: 'Manage nested field group bundles and their internal levels.'
+  description: 'Manage combi group bundles and their internal levels.'
 
 combi_grp_manage.settings:
   title: 'Combi group settings'
