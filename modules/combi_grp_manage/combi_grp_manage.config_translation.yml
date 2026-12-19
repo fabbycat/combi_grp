@@ -1,0 +1,5 @@
+combi_grp_type:
+  title: 'Combi group'
+  base_route_name: entity.combi_grp_type.edit_form
+  names:
+    - combi_grp_type.combi_grp_type.*

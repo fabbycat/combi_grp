@@ -143,4 +143,36 @@ class CombiGrpRefItem extends EntityReferenceItem {
     }
   }
 
+  /**
+   *
+   */
+  public function postSave($update): bool {
+    $host = $this->getEntity();
+    $target = $this->entity;
+
+    if ($target instanceof CombiGrpItemInterface && $host->id() !== NULL) {
+      $hostType = $host->getEntityTypeId();
+      $hostId = (string) $host->id();
+      $fieldName = $this->getFieldDefinition()->getName();
+
+      if ($target->getHostId() !== $hostId || $target->getHostType() !== $hostType) {
+        $this->propagateHostContext($target, $hostType, $hostId, $fieldName);
+      }
+    }
+
+    return FALSE;
+  }
+
+  /**
+   *
+   */
+  private function propagateHostContext(CombiGrpItemInterface $item, string $hostType, string $hostId, string $fieldName): void {
+    $item->setHostContext($hostType, $hostId, $fieldName);
+    $item->save();
+
+    foreach ($item->getChildren() as $child) {
+      $this->propagateHostContext($child, $hostType, $hostId, $fieldName);
+    }
+  }
+
 }

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp_type\ValueObject;
 
+use Drupal\combi_grp\ValueObject\CombiGrpLevelDefinition;
+
 /**
  *
  */
-final readonly class CombiGrpTypeLevelDefinition {
+final readonly class CombiGrpTypeLevelDefinition extends CombiGrpLevelDefinition {
 
   public function __construct(
     public int $level,
@@ -40,14 +42,14 @@ final readonly class CombiGrpTypeLevelDefinition {
     $defaultParent = $level > 0 ? $level - 1 : NULL;
 
     return new self(
-      level: $level,
-      label: (string) ($data['label'] ?? "Level $level"),
-      machineName: (string) ($data['machine_name'] ?? "level_$level"),
-      parentLevel: array_key_exists('parent_level', $data) && $data['parent_level'] !== NULL
-        ? (int) $data['parent_level']
-        : $defaultParent,
-      parentMachineName: (string) ($data['parent_machine_name'] ?? ''),
-      cardinality: (int) ($data['cardinality'] ?? -1),
+    level: $level,
+    label: (string) ($data['label'] ?? "Level $level"),
+    machineName: (string) ($data['machine_name'] ?? "level_$level"),
+    parentLevel: array_key_exists('parent_level', $data) && $data['parent_level'] !== NULL
+      ? (int) $data['parent_level']
+      : $defaultParent,
+    parentMachineName: (string) ($data['parent_machine_name'] ?? ''),
+    cardinality: (int) ($data['cardinality'] ?? -1),
     );
   }
 

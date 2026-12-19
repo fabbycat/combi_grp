@@ -9,3 +9,18 @@ services:
     alias: Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface
 
   Drupal\combi_grp\Hook\CombiGrpEntityLifecycleHooks: ~
+
+  Drupal\combi_grp\Service\CombiGrpTreeBuilder: ~
+  Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface: '@Drupal\combi_grp\Service\CombiGrpTreeBuilder'
+  combi_grp.tree_builder:
+    alias: Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface
+
+  Drupal\combi_grp\Service\CombiGrpPermissionProvider: ~
+  Drupal\combi_grp\Contract\CombiGrpPermissionProviderInterface: '@Drupal\combi_grp\Service\CombiGrpPermissionProvider'
+  combi_grp.permission_provider:
+    alias: Drupal\combi_grp\Contract\CombiGrpPermissionProviderInterface
+
+  Drupal\combi_grp\Service\CombiGrpAccessManager: ~
+  Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface: '@Drupal\combi_grp\Service\CombiGrpAccessManager'
+  combi_grp.access_manager:
+    alias: Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp_type\Plugin\Field\FieldFormatter;
 
+use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeEntityInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
@@ -27,6 +28,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 )]
 final class CombiGrpTypeNestedFormatter extends EntityReferenceFormatterBase implements ContainerFactoryPluginInterface {
 
+  // Add to imports at the top of CombiGrpTypeNestedFormatter.php:
+
+  /**
+   * Use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;.
+   */
   public function __construct(
     string $plugin_id,
     mixed $plugin_definition,
@@ -37,6 +43,7 @@ final class CombiGrpTypeNestedFormatter extends EntityReferenceFormatterBase imp
     array $third_party_settings,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly CombiGrpTypeLevelResolverInterface $levelResolver,
+    private readonly CombiGrpTreeBuilderInterface $treeBuilder,
   ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings);
   }
@@ -55,6 +62,7 @@ final class CombiGrpTypeNestedFormatter extends EntityReferenceFormatterBase imp
       $configuration['third_party_settings'],
       $container->get(EntityTypeManagerInterface::class),
       $container->get(CombiGrpTypeLevelResolverInterface::class),
+      $container->get(CombiGrpTreeBuilderInterface::class),
     );
   }
 
@@ -125,7 +133,7 @@ final class CombiGrpTypeNestedFormatter extends EntityReferenceFormatterBase imp
     $build['fields'] = $viewDisplay->build($entity);
 
     // 2. Group direct children by their subgroup machine name and render recursively.
-    $childrenBySubgroup = [];
+    $childrenBySubgroup = $this->treeBuilder->groupChildrenBySubgroup($entity);
     foreach ($entity->getChildren() as $child) {
       if ($child instanceof CombiGrpTypeEntityInterface) {
         $childrenBySubgroup[$child->getSubgroup()][] = $child;
@@ -155,7 +163,9 @@ final class CombiGrpTypeNestedFormatter extends EntityReferenceFormatterBase imp
         ];
 
         foreach ($childEntities as $idx => $childEntity) {
-          $build['subgroups'][$childSubgroup]['items'][$idx] = $this->renderBranch($childEntity, $bundle, $langcode);
+          if ($childEntity instanceof CombiGrpTypeEntityInterface) {
+            $build['subgroups'][$childSubgroup]['items'][$idx] = $this->renderBranch($childEntity, $bundle, $langcode);
+          }
         }
       }
     }

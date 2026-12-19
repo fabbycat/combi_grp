@@ -5,4 +5,5 @@ package: 'Combi Group'
 core_version_requirement: ^12
 dependencies:
   - combi_grp:combi_grp
+  - drupal:field
   - drupal:options

@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-declare(strict_types=1);
-
 namespace Drupal\combi_grp_manage;
 
+use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -20,6 +19,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
 
   private CombiGrpTypeLevelResolverInterface $levelResolver;
+  private CombiGrpTreeBuilderInterface $treeBuilder;
 
   /**
    *
@@ -27,6 +27,7 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
   public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type): static {
     $instance = parent::createInstance($container, $entity_type);
     $instance->levelResolver = $container->get(CombiGrpTypeLevelResolverInterface::class);
+    $instance->treeBuilder = $container->get(CombiGrpTreeBuilderInterface::class);
     return $instance;
   }
 
@@ -69,58 +70,16 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
       }
     }
 
-    // 2. Recursively render each subgroup -> its fields -> its child subgroups.
-    $this->appendSubgroupBranch(
-      levels: $bundle->getLevels(),
-      parentMachineName: '',
-      targetBundle: $target_bundle,
-      rowsByFieldName: $rowsByFieldName,
-      rowKeyByFieldName: $rowKeyByFieldName,
-      newRows: $newRows,
-      placedKeys: $placedKeys,
-    );
+    // 2. Render each subgroup and its direct fields in depth-first order using the base API.
+    $orderedSubgroups = $this->treeBuilder->flattenDefinitionsDepthFirst($bundle->getLevels());
 
-    // 3. Keep any unassigned fields visible at the bottom.
-    foreach ($existingRows as $origKey => $row) {
-      if (!isset($placedKeys[$origKey])) {
-        $newRows[$origKey] = $row;
-      }
-    }
-
-    $build['table']['#rows'] = $newRows;
-    return $build;
-  }
-
-  /**
-   * Recursively appends a subgroup row, its direct fields, and its nested child subgroups.
-   *
-   * @param array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition> $levels
-   */
-  private function appendSubgroupBranch(
-    array $levels,
-    string $parentMachineName,
-    string $targetBundle,
-    array $rowsByFieldName,
-    array $rowKeyByFieldName,
-    array &$newRows,
-    array &$placedKeys,
-  ): void {
-    foreach ($levels as $subgroup) {
-      if ($subgroup->level === 0 || $subgroup->machineName === '') {
-        continue;
-      }
-
-      $currentParent = $subgroup->parentMachineName === 'root' ? '' : $subgroup->parentMachineName;
-      if ($currentParent !== $parentMachineName) {
-        continue;
-      }
-
+    foreach ($orderedSubgroups as $subgroup) {
       $subKey = 'subgroup__' . $subgroup->machineName;
       $subPaddingPx = max(0, ($subgroup->level - 1) * 24);
       $subPrefix = $subgroup->level > 1 ? str_repeat('— ', $subgroup->level - 1) : '';
 
       $addFieldUrl = Url::fromRoute('field_ui.field_storage_config_add_combi_grp', [
-        'combi_grp_type' => $targetBundle,
+        'combi_grp_type' => $target_bundle,
       ], [
         'query' => ['subgroup' => $subgroup->machineName],
         'attributes' => [
@@ -131,7 +90,7 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
       ]);
 
       $deleteUrl = Url::fromRoute('combi_grp_manage.delete_subgroup', [
-        'combi_grp_type' => $targetBundle,
+        'combi_grp_type' => $target_bundle,
         'subgroup' => $subgroup->machineName,
       ], [
         'attributes' => [
@@ -141,7 +100,6 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
         ],
       ]);
 
-      // Match Drupal 12's exact 3-column table structure: label, field_type, operations.
       $newRows[$subKey] = [
         'class' => ['combi-grp-subgroup-row', 'combi-grp-level-' . $subgroup->level],
         'style' => 'background-color: var(--color-bg-neutral-subtle, rgba(255, 255, 255, 0.06)); color: inherit; font-weight: 600;',
@@ -178,7 +136,7 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
 
       // Render direct fields belonging to this subgroup, indented one step deeper than the subgroup.
       $fieldPaddingPx = $subgroup->level * 24;
-      foreach ($this->levelResolver->getFieldNamesForSubgroup($targetBundle, $subgroup->machineName) as $fieldName) {
+      foreach ($this->levelResolver->getFieldNamesForSubgroup($target_bundle, $subgroup->machineName) as $fieldName) {
         if (!isset($rowsByFieldName[$fieldName])) {
           continue;
         }
@@ -206,18 +164,17 @@ final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
 
         $newRows[$subKey . '__' . $fieldName] = $fieldRow;
       }
-
-      // Recursively render any child subgroups nested inside this subgroup.
-      $this->appendSubgroupBranch(
-        levels: $levels,
-        parentMachineName: $subgroup->machineName,
-        targetBundle: $targetBundle,
-        rowsByFieldName: $rowsByFieldName,
-        rowKeyByFieldName: $rowKeyByFieldName,
-        newRows: $newRows,
-        placedKeys: $placedKeys,
-      );
     }
+
+    // 3. Keep any unassigned fields visible at the bottom.
+    foreach ($existingRows as $origKey => $row) {
+      if (!isset($placedKeys[$origKey])) {
+        $newRows[$origKey] = $row;
+      }
+    }
+
+    $build['table']['#rows'] = $newRows;
+    return $build;
   }
 
 }

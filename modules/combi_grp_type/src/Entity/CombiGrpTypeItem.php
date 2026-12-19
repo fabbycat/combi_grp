@@ -26,6 +26,11 @@ use Drupal\user\EntityOwnerTrait;
   label_collection: new TranslatableMarkup('Combi group items'),
   label_singular: new TranslatableMarkup('combi group item'),
   label_plural: new TranslatableMarkup('combi group items'),
+  handlers: [
+    'access' => \Drupal\combi_grp_type\Access\CombiGrpTypeAccessControlHandler::class,
+    'storage' => \Drupal\Core\Entity\Sql\SqlContentEntityStorage::class,
+    'views_data' => \Drupal\views\EntityViewsData::class,
+  ],
   entity_keys: [
     'id' => 'id',
     'revision' => 'vid',

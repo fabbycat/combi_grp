@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp_type\Plugin\Field\FieldWidget;
 
-use Drupal\Core\Entity\RevisionableInterface;
+use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeEntityInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
@@ -13,6 +13,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\Entity\EntityFormDisplay;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\RevisionableInterface;
 use Drupal\Core\Field\Attribute\FieldWidget;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
@@ -40,6 +41,7 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     array $third_party_settings,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly CombiGrpTypeLevelResolverInterface $levelResolver,
+    private readonly CombiGrpTreeBuilderInterface $treeBuilder,
     private readonly ConfigFactoryInterface $configFactory,
   ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $third_party_settings);
@@ -50,13 +52,14 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
-      $plugin_id,
+      (string) $plugin_id,
       $plugin_definition,
       $configuration['field_definition'],
       $configuration['settings'],
       $configuration['third_party_settings'],
       $container->get(EntityTypeManagerInterface::class),
       $container->get(CombiGrpTypeLevelResolverInterface::class),
+      $container->get(CombiGrpTreeBuilderInterface::class),
       $container->get(ConfigFactoryInterface::class),
     );
   }
@@ -95,13 +98,15 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
       '@num' => $delta + 1,
     ]);
     $element['#open'] = TRUE;
+    $element['#tree'] = TRUE;
     $element['#prefix'] = '<div id="' . $wrapperId . '">';
     $element['#suffix'] = '</div>';
 
-    $element['tree'] = $this->buildNodeForm(
+    $baseParents = array_merge($element['#field_parents'] ?? [], [$fieldName, $delta, 'tree']);
+    $element['tree'] = $this->buildItemForm(
       nodeState: $treeState,
       bundle: $bundle,
-      parents: array_merge($element['#field_parents'] ?? [], [$fieldName, $delta, 'tree']),
+      parents: $baseParents,
       wrapperId: $wrapperId,
       stateKey: $stateKey,
       nodePath: [],
@@ -115,7 +120,7 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
   /**
    *
    */
-  private function buildNodeForm(
+  private function buildItemForm(
     array $nodeState,
     CombiGrpTypeInterface $bundle,
     array $parents,
@@ -132,6 +137,7 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
 
     $container = [
       '#type' => 'container',
+      '#tree' => TRUE,
       '#parents' => $parents,
       '#attributes' => ['class' => ['combi-grp-node-wrapper', 'combi-grp-level-' . $level]],
     ];
@@ -145,13 +151,10 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     $formDisplay = EntityFormDisplay::collectRenderDisplay($entity, 'default');
     $activeFieldNames = $this->levelResolver->getFieldNamesForSubgroup($bundle->id(), $subgroupName);
 
-    // Hide editorial base fields (revision log, author, status) inside nested inline subforms.
     foreach (['revision_log_message', 'revision_log', 'uid', 'created', 'status', 'weight', 'langcode'] as $baseComponent) {
       $formDisplay->removeComponent($baseComponent);
     }
 
-    // Remove fields belonging to other subgroups, and ensure active fields for this subgroup
-    // are enabled with their default widget even if form display hasn't been resaved yet.
     foreach (array_keys($formDisplay->getComponents()) as $componentName) {
       if (str_starts_with($componentName, 'field_') && !in_array($componentName, $activeFieldNames, TRUE)) {
         $formDisplay->removeComponent($componentName);
@@ -166,6 +169,7 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
 
     $container['fields'] = [
       '#type' => 'container',
+      '#tree' => TRUE,
       '#parents' => array_merge($parents, ['fields']),
     ];
     $formDisplay->buildForm($entity, $container['fields'], $form_state);
@@ -175,9 +179,10 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     $canNestDeeper = $maxNested === 0 || ($level + 1) <= $maxNested;
 
     if ($canNestDeeper) {
-      $childDefinitions = $this->getDirectChildDefinitions($bundle, $subgroupName);
+      $childDefinitions = $this->treeBuilder->getDirectChildDefinitions($bundle->getLevels(), $subgroupName);
       $container['children'] = [
         '#type' => 'container',
+        '#tree' => TRUE,
         '#parents' => array_merge($parents, ['children']),
       ];
 
@@ -187,10 +192,8 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
 
         $container['children'][$childKey] = [
           '#type' => 'fieldset',
-          '#title' => new TranslatableMarkup('@label (Level @level)', [
-            '@label' => $childDef->label,
-            '@level' => $childDef->level,
-          ]),
+          '#title' => $childDef->label,
+          '#tree' => TRUE,
           '#parents' => array_merge($parents, ['children', $childKey]),
         ];
 
@@ -205,9 +208,11 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
               '@num' => $idx + 1,
             ]),
             '#open' => TRUE,
+            '#tree' => TRUE,
+            '#parents' => $childParents,
           ];
 
-          $container['children'][$childKey][$idx]['item'] = $this->buildNodeForm(
+          $container['children'][$childKey][$idx]['item'] = $this->buildItemForm(
             nodeState: $childState,
             bundle: $bundle,
             parents: array_merge($childParents, ['item']),
@@ -270,7 +275,6 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     $stateKey = $trigger['#combi_state_key'];
     $addPath = $trigger['#combi_add_path'];
     $treeState = $form_state->get($stateKey);
-
     $existing = NestedArray::getValue($treeState, $addPath) ?? [];
     /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeEntityInterface $stub */
     $stub = \Drupal::entityTypeManager()->getStorage('combi_grp')->create([
@@ -279,12 +283,10 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
       'level' => $trigger['#combi_level'],
       'weight' => count($existing),
     ]);
-
     $existing[] = [
       'entity' => $stub,
       'children' => [],
     ];
-
     NestedArray::setValue($treeState, $addPath, $existing);
     $form_state->set($stateKey, $treeState);
     $form_state->setRebuild();
@@ -326,7 +328,6 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     if (!$formObject instanceof EntityFormInterface) {
       return [];
     }
-
     $fieldName = $this->fieldDefinition->getName();
     $host = $formObject->getEntity();
     $isNewRevision = $host instanceof RevisionableInterface && $host->isNewRevision();
@@ -341,17 +342,16 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
         $this->entityTypeManager->getStorage('combi_grp')->delete($treeState['deleted']);
       }
       $rootEntity = $this->extractAndSaveBranch(
-        nodeState: $treeState,
-        submittedValues: $deltaValues['tree'] ?? [],
-        parentEntity: NULL,
-        hostType: $host->getEntityTypeId(),
-        hostId: (string) ($host->id() ?? '0'),
-        hostFieldName: $fieldName,
-        isNewRevision: $isNewRevision,
-        form: $form,
-        form_state: $form_state,
+      nodeState: $treeState,
+      submittedValues: $deltaValues['tree'] ?? [],
+      parentEntity: NULL,
+      hostType: $host->getEntityTypeId(),
+      hostId: (string) ($host->id() ?? '0'),
+      hostFieldName: $fieldName,
+      isNewRevision: $isNewRevision,
+      form: $form,
+      form_state: $form_state,
       );
-
       $massaged[$delta] = [
         'target_id' => $rootEntity->id(),
         'target_revision_id' => $rootEntity->getTreeRevisionId(),
@@ -380,36 +380,42 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
     if ($entity->isNew() || $isNewRevision) {
       $entity->setNewRevision(TRUE);
     }
-
     $entity->setWeight((int) ($submittedValues['weight'] ?? 0));
     $entity->setHostContext($hostType, $hostId, $hostFieldName);
     $entity->setParentItem($parentEntity);
-
     $formDisplay = EntityFormDisplay::collectRenderDisplay($entity, 'default');
+    $activeFieldNames = $this->levelResolver->getFieldNamesForSubgroup($entity->bundle(), $entity->getSubgroup());
+    foreach (array_keys($formDisplay->getComponents()) as $componentName) {
+      if (str_starts_with($componentName, 'field_') && !in_array($componentName, $activeFieldNames, TRUE)) {
+        $formDisplay->removeComponent($componentName);
+      }
+    }
+    foreach ($activeFieldNames as $activeField) {
+      if ($formDisplay->getComponent($activeField) === NULL) {
+        $formDisplay->setComponent($activeField, []);
+      }
+    }
     $subForm = ['#parents' => []];
     $tempState = clone $form_state;
     $tempState->setValues($submittedValues['fields'] ?? []);
     $formDisplay->extractFormValues($entity, $subForm, $tempState);
-
     $entity->save();
-
     foreach ($nodeState['children'] ?? [] as $childKey => $instances) {
       foreach ($instances as $idx => $childState) {
         $childSubmitted = $submittedValues['children'][$childKey][$idx]['item'] ?? [];
         $this->extractAndSaveBranch(
-          nodeState: $childState,
-          submittedValues: $childSubmitted,
-          parentEntity: $entity,
-          hostType: $hostType,
-          hostId: $hostId,
-          hostFieldName: $hostFieldName,
-          isNewRevision: $isNewRevision,
-          form: $form,
-          form_state: $form_state,
+        nodeState: $childState,
+        submittedValues: $childSubmitted,
+        parentEntity: $entity,
+        hostType: $hostType,
+        hostId: $hostId,
+        hostFieldName: $hostFieldName,
+        isNewRevision: $isNewRevision,
+        form: $form,
+        form_state: $form_state,
         );
       }
     }
-
     return $entity;
   }
 
@@ -419,21 +425,20 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
   private function hydrateTreeState(CombiGrpTypeEntityInterface $entity, CombiGrpTypeInterface $bundle): array {
     $childrenBySubgroup = [];
     if (!$entity->isNew()) {
-      foreach ($entity->getChildren() as $child) {
-        if ($child instanceof CombiGrpTypeEntityInterface) {
-          $childrenBySubgroup[$child->getSubgroup()][] = $this->hydrateTreeState($child, $bundle);
+      foreach ($this->treeBuilder->groupChildrenBySubgroup($entity) as $subgroup => $children) {
+        foreach ($children as $child) {
+          if ($child instanceof CombiGrpTypeEntityInterface) {
+            $childrenBySubgroup[$subgroup][] = $this->hydrateTreeState($child, $bundle);
+          }
         }
       }
     }
     else {
-      // Pre-populate 1 initial instance for each direct child subgroup on new forms
-      // so editors see the nested fields immediately without an extra click.
-      foreach ($this->getDirectChildDefinitions($bundle, $entity->getSubgroup()) as $childDef) {
+      foreach ($this->treeBuilder->getDirectChildDefinitions($bundle->getLevels(), $entity->getSubgroup()) as $childDef) {
         $stub = $this->createStubEntity($bundle->id(), $childDef->machineName, $childDef->level);
         $childrenBySubgroup[$childDef->machineName][] = $this->hydrateTreeState($stub, $bundle);
       }
     }
-
     return [
       'entity' => $entity,
       'children' => $childrenBySubgroup,
@@ -452,23 +457,6 @@ final class CombiGrpTypeNestedWidget extends WidgetBase implements ContainerFact
       'weight' => 0,
     ]);
     return $entity;
-  }
-
-  /**
-   * @return \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition[]
-   */
-  private function getDirectChildDefinitions(CombiGrpTypeInterface $bundle, string $parentSubgroup): array {
-    $matches = [];
-    foreach ($bundle->getLevels() as $def) {
-      if ($def->level === 0 || $def->machineName === '') {
-        continue;
-      }
-      $defParent = $def->parentMachineName !== '' ? $def->parentMachineName : 'root';
-      if ($defParent === $parentSubgroup) {
-        $matches[] = $def;
-      }
-    }
-    return $matches;
   }
 
 }

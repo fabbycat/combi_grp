@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp_manage\Hook;
 
+use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeQuotaValidatorInterface;
 use Drupal\Core\Entity\Display\EntityDisplayInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
@@ -25,12 +27,13 @@ final readonly class CombiGrpManageFieldUiHooks {
     private EntityTypeManagerInterface $entityTypeManager,
     private CombiGrpTypeLevelResolverInterface $levelResolver,
     private CombiGrpTypeQuotaValidatorInterface $quotaValidator,
+    private CombiGrpTreeBuilderInterface $treeBuilder,
     private RequestStack $requestStack,
     private PrivateTempStoreFactory $tempStoreFactory,
   ) {}
 
   /**
- * .
+ *
  */
   #[Hook('form_entity_form_display_edit_form_alter')]
   #[Hook('form_entity_view_display_edit_form_alter')]
@@ -49,16 +52,15 @@ final readonly class CombiGrpManageFieldUiHooks {
       return;
     }
 
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
     $formObject = $formState->getFormObject();
-    $display = $formObject->getEntity();
+    $display = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
     $savedSubgroups = $display instanceof EntityDisplayInterface
       ? (array) $display->getThirdPartySetting('combi_grp_manage', 'subgroups', [])
       : [];
 
     $table = &$form['fields'];
     $form['#groups'] = $form['#groups'] ?? [];
-    $tree = $this->buildSubgroupTree($bundle->getLevels());
+    $tree = $this->treeBuilder->flattenDefinitionsDepthFirst($bundle->getLevels());
 
     foreach ($tree as $subgroup) {
       $subKey = 'subgroup__' . $subgroup->machineName;
@@ -68,7 +70,6 @@ final readonly class CombiGrpManageFieldUiHooks {
 
       $subgroupFields = $this->levelResolver->getFieldNamesForSubgroup($bundleId, $subgroup->machineName);
 
-      // Determine initial region: saved setting, or 'content' if any child field is active, else 'hidden'.
       $region = $savedSubgroups[$subgroup->machineName]['region'] ?? NULL;
       if ($region === NULL) {
         $hasActiveField = FALSE;
@@ -83,7 +84,6 @@ final readonly class CombiGrpManageFieldUiHooks {
 
       $weight = (int) ($savedSubgroups[$subgroup->machineName]['weight'] ?? ($subgroup->level * 10));
 
-      // Register with Field UI's native group hierarchy so dragging out of Disabled moves all children.
       $form['#groups'][$subKey] = (object) [
         'group_name' => $subKey,
         'parent_name' => $parentSubKey,
@@ -149,7 +149,6 @@ final readonly class CombiGrpManageFieldUiHooks {
         'settings_edit' => ['#markup' => ''],
       ];
 
-      // Bind each child field to its parent subgroup so Field UI nests and moves them together.
       foreach ($subgroupFields as $fieldName) {
         if (!isset($table[$fieldName])) {
           continue;
@@ -160,7 +159,6 @@ final readonly class CombiGrpManageFieldUiHooks {
       }
     }
 
-    // Ensure all other rows also include subgroup parent options so tabledrag validation passes.
     $allGroupOptions = ['' => new TranslatableMarkup('- None -')];
     foreach ($tree as $subgroup) {
       $allGroupOptions['subgroup__' . $subgroup->machineName] = $subgroup->label;
@@ -173,11 +171,8 @@ final readonly class CombiGrpManageFieldUiHooks {
     }
     unset($row);
 
-    // Replace the submit registration at the bottom of alterDisplayOverviewForm() with:
-    // Replace the submit registration at the bottom of alterDisplayOverviewForm() with:
     $form['#validate'] = $form['#validate'] ?? [];
     array_unshift($form['#validate'], [static::class, 'extractSubgroupsFromDisplayForm']);
-
   }
 
   /**
@@ -191,9 +186,8 @@ final readonly class CombiGrpManageFieldUiHooks {
    *
    */
   public static function extractSubgroupsFromDisplayForm(array &$form, FormStateInterface $formState): void {
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
     $formObject = $formState->getFormObject();
-    $display = $formObject->getEntity();
+    $display = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
 
     if (!$display instanceof EntityDisplayInterface) {
       return;
@@ -213,7 +207,6 @@ final readonly class CombiGrpManageFieldUiHooks {
       }
     }
 
-    // Clear virtual subgroup parent pointers so core EntityDisplayFormBase saves fields cleanly.
     foreach ($fieldsValues as &$values) {
       if (is_array($values) && isset($values['parent']) && str_starts_with((string) $values['parent'], 'subgroup__')) {
         $values['parent'] = '';
@@ -223,58 +216,6 @@ final readonly class CombiGrpManageFieldUiHooks {
 
     $formState->setValue('fields', $fieldsValues);
     $display->setThirdPartySetting('combi_grp_manage', 'subgroups', $subgroupSettings);
-  }
-
-  /**
-   *
-   */
-  public function submitDisplayOverviewForm(array $form, FormStateInterface $formState): void {
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
-    $formObject = $formState->getFormObject();
-    $display = $formObject->getEntity();
-
-    if (!$display instanceof EntityDisplayInterface) {
-      return;
-    }
-
-    $fieldsValues = (array) $formState->getValue('fields');
-    $subgroupSettings = [];
-
-    foreach ($fieldsValues as $key => $values) {
-      if (str_starts_with((string) $key, 'subgroup__')) {
-        $machineName = substr((string) $key, strlen('subgroup__'));
-        $subgroupSettings[$machineName] = [
-          'region' => (string) ($values['region'] ?? 'hidden'),
-          'weight' => (int) ($values['weight'] ?? 0),
-        ];
-        unset($fieldsValues[$key]);
-      }
-    }
-
-    // Clear virtual subgroup parent pointers so core EntityDisplayFormBase saves fields cleanly.
-    foreach ($fieldsValues as $key => &$values) {
-      if (is_array($values) && isset($values['parent']) && str_starts_with((string) $values['parent'], 'subgroup__')) {
-        $values['parent'] = '';
-      }
-    }
-    unset($values);
-
-    $formState->setValue('fields', $fieldsValues);
-    $display->setThirdPartySetting('combi_grp_manage', 'subgroups', $subgroupSettings);
-  }
-
-  /**
-   * @param \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition[] $tree
-   * @return array<string, string|\Drupal\Core\StringTranslation\TranslatableMarkup>
-   */
-  private function buildParentOptions(array $tree, string $excludeMachineName): array {
-    $options = ['' => new TranslatableMarkup('- None -')];
-    foreach ($tree as $def) {
-      if ($def->machineName !== $excludeMachineName) {
-        $options['subgroup__' . $def->machineName] = $def->label;
-      }
-    }
-    return $options;
   }
 
   /**
@@ -297,9 +238,8 @@ final readonly class CombiGrpManageFieldUiHooks {
  */
   #[Hook('form_field_config_edit_form_alter')]
   public function alterFieldConfigForm(array &$form, FormStateInterface $formState): void {
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
     $formObject = $formState->getFormObject();
-    $fieldConfig = $formObject->getEntity();
+    $fieldConfig = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
 
     if (!$fieldConfig instanceof FieldConfigInterface || $fieldConfig->getTargetEntityTypeId() !== 'combi_grp') {
       return;
@@ -314,7 +254,7 @@ final readonly class CombiGrpManageFieldUiHooks {
       'root' => new TranslatableMarkup('@label (Level 0 · Root)', ['@label' => $bundle->label()]),
     ];
 
-    foreach ($this->buildSubgroupTree($bundle->getLevels()) as $def) {
+    foreach ($this->treeBuilder->flattenDefinitionsDepthFirst($bundle->getLevels()) as $def) {
       $indent = str_repeat('— ', $def->level);
       $options[$def->machineName] = new TranslatableMarkup('@indent@label (Level @num)', [
         '@indent' => $indent,
@@ -334,7 +274,6 @@ final readonly class CombiGrpManageFieldUiHooks {
       $savedSubgroups = $this->levelResolver->getSubgroupsForField($fieldConfig);
       $defaultSubgroup = $savedSubgroups[0] ?? 'root';
     }
-
     $form['combi_grp_subgroup'] = [
       '#type' => 'radios',
       '#title' => new TranslatableMarkup('Group / subgroup placement'),
@@ -344,36 +283,34 @@ final readonly class CombiGrpManageFieldUiHooks {
       '#required' => TRUE,
       '#weight' => -5,
     ];
-
-    $form['#validate'][] = [$this, 'validateFieldConfigSubgroups'];
-    $form['actions']['submit']['#submit'][] = [$this, 'submitFieldConfigSubgroups'];
+    $form['#validate'][] = [static::class, 'validateFieldConfigSubgroups'];
+    $form['actions']['submit']['#submit'][] = [static::class, 'submitFieldConfigSubgroups'];
   }
 
   /**
    *
    */
-  public function validateFieldConfigSubgroups(array &$form, FormStateInterface $formState): void {
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
+  public static function validateFieldConfigSubgroups(array &$form, FormStateInterface $formState): void {
     $formObject = $formState->getFormObject();
-    $fieldConfig = $formObject->getEntity();
-
+    $fieldConfig = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
     if (!$fieldConfig instanceof FieldConfigInterface) {
       return;
     }
-
     $bundleId = $fieldConfig->getTargetBundle();
-    $bundle = $this->entityTypeManager->getStorage('combi_grp_type')->load($bundleId);
+    $bundle = \Drupal::entityTypeManager()->getStorage('combi_grp_type')->load($bundleId);
     $levelDefs = $bundle instanceof CombiGrpTypeInterface ? $bundle->getLevels() : [];
-
-    $existingSubgroups = $fieldConfig->isNew() ? [] : $this->levelResolver->getSubgroupsForField($fieldConfig);
+    /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface $levelResolver /
+     * $levelResolver = \Drupal::service(CombiGrpTypeLevelResolverInterface::class);
+    */
+    $quotaValidator = \Drupal::service(CombiGrpTypeQuotaValidatorInterface::class);
+    $existingSubgroups = $fieldConfig->isNew() ? [] : $levelResolver->getSubgroupsForField($fieldConfig);
     $selectedSubgroup = (string) $formState->getValue('combi_grp_subgroup');
-
     if ($selectedSubgroup !== '' && !in_array($selectedSubgroup, $existingSubgroups, TRUE)) {
       $level = $selectedSubgroup === 'root' ? 0 : ($levelDefs[$selectedSubgroup]->level ?? 0);
-      if (!$this->quotaValidator->canAddFieldToLevel($bundleId, $level)) {
+      if (!$quotaValidator->canAddFieldToLevel($bundleId, $level)) {
         $formState->setErrorByName('combi_grp_subgroup', new TranslatableMarkup(
-          'Level @level has reached the maximum limit of fields per group (including nested subgroups).',
-          ['@level' => $level],
+        'Level @level has reached the maximum limit of fields per group (including nested subgroups).',
+        ['@level' => $level],
         ));
       }
     }
@@ -382,18 +319,17 @@ final readonly class CombiGrpManageFieldUiHooks {
   /**
    *
    */
-  public function submitFieldConfigSubgroups(array $form, FormStateInterface $formState): void {
-    /** @var \Drupal\Core\Entity\EntityFormInterface $formObject */
+  public static function submitFieldConfigSubgroups(array $form, FormStateInterface $formState): void {
     $formObject = $formState->getFormObject();
-    $fieldConfig = $formObject->getEntity();
-
+    $fieldConfig = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
     if (!$fieldConfig instanceof FieldConfigInterface) {
       return;
     }
-
+    /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface $levelResolver */
+    $levelResolver = \Drupal::service(CombiGrpTypeLevelResolverInterface::class);
     $selectedSubgroup = (string) $formState->getValue('combi_grp_subgroup');
     if ($selectedSubgroup !== '') {
-      $this->levelResolver->assignFieldToSubgroups($fieldConfig, [$selectedSubgroup]);
+      $levelResolver->assignFieldToSubgroups($fieldConfig, [$selectedSubgroup]);
     }
   }
 
@@ -405,13 +341,10 @@ final readonly class CombiGrpManageFieldUiHooks {
     if ($request === NULL) {
       return NULL;
     }
-
     $subgroup = $request->query->get('subgroup');
     if (is_string($subgroup) && $subgroup !== '') {
       return $subgroup;
     }
-
-    // Fallback: inspect Referer query string when Drupal 12 transitions across AJAX modal steps.
     $referer = (string) $request->headers->get('referer', '');
     if ($referer !== '') {
       $queryString = parse_url($referer, PHP_URL_QUERY);
@@ -422,33 +355,21 @@ final readonly class CombiGrpManageFieldUiHooks {
         }
       }
     }
-
     return NULL;
   }
 
   /**
-   * Orders subgroups depth-first beneath their respective parent subgroups.
-   *
-   * @param array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition> $levels
-   *
-   * @return \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition[]
+   * @param \Drupal\combi_grp\ValueObject\CombiGrpLevelDefinition[] $tree
+   * @return array<string, string|\Drupal\Core\StringTranslation\TranslatableMarkup>
    */
-  private function buildSubgroupTree(array $levels, string $parentMachineName = ''): array {
-    $ordered = [];
-    foreach ($levels as $def) {
-      if ($def->level === 0 || $def->machineName === '') {
-        continue;
-      }
-      $currentParent = $def->parentMachineName === 'root' ? '' : $def->parentMachineName;
-      if ($currentParent === $parentMachineName) {
-        array_push($ordered, $def);
-        $children = $this->buildSubgroupTree($levels, $def->machineName);
-        if ($children !== []) {
-          array_push($ordered, ...$children);
-        }
+  private function buildParentOptions(array $tree, string $excludeMachineName): array {
+    $options = ['' => new TranslatableMarkup('- None -')];
+    foreach ($tree as $def) {
+      if ($def->machineName !== $excludeMachineName) {
+        $options['subgroup__' . $def->machineName] = $def->label;
       }
     }
-    return $ordered;
+    return $options;
   }
 
 }

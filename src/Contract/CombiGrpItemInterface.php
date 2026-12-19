@@ -61,6 +61,11 @@ interface CombiGrpItemInterface extends ContentEntityInterface, RevisionableInte
   /**
    *
    */
+  public function getSubgroup(): string;
+
+  /**
+   *
+   */
   public function setHostContext(string $hostType, string $hostId, string $hostFieldName): static;
 
   /**

@@ -1,0 +1,2 @@
+permission_callbacks:
+  - Drupal\combi_grp_type\Security\CombiGrpTypePermissions::permissions
