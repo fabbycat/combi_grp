@@ -69,3 +69,8 @@ Thinks.md
 
 # Ignore Node.js dependencies and scripts
 /node_modules
+
+Thinks.md
+.*.kate-swp
+
+
