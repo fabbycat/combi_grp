@@ -1,2 +1,4 @@
-max_nested_groups: 3
-max_fields_per_group: 5
+max_nested_groups: 0
+max_fields_per_group: 0
+default_cardinality: -1
+strict_quota_enforcement: true

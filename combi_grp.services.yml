@@ -24,3 +24,8 @@ services:
   Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface: '@Drupal\combi_grp\Service\CombiGrpAccessManager'
   combi_grp.access_manager:
     alias: Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface
+
+  Drupal\combi_grp\Service\CombiGrpSettings: ~
+  Drupal\combi_grp\Contract\CombiGrpSettingsInterface: '@Drupal\combi_grp\Service\CombiGrpSettings'
+  combi_grp.settings:
+    alias: Drupal\combi_grp\Contract\CombiGrpSettingsInterface

@@ -1,10 +1,16 @@
 combi_grp.settings:
   type: config_object
-  label: 'Combi group settings'
+  label: 'Combi group global settings'
   mapping:
     max_nested_groups:
       type: integer
-      label: 'Maximum nested groups'
+      label: 'Maximum nested subgroup depth (0 = unlimited)'
     max_fields_per_group:
       type: integer
-      label: 'Maximum fields per group'
+      label: 'Maximum fields per group or subgroup (0 = unlimited)'
+    default_cardinality:
+      type: integer
+      label: 'Default cardinality for new subgroups (-1 = unlimited)'
+    strict_quota_enforcement:
+      type: boolean
+      label: 'Enforce nesting and field limits strictly in forms'
