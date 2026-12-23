@@ -63,3 +63,13 @@
 /drush
 /drupal.phar
 /drupal
+
+# Ignore Node.js dependencies and scripts
+/node_modules
+
+
+# Ignore my notes for now.
+Thinks.md
+.*.kate-swp
+
+

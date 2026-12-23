@@ -1,0 +1,14 @@
+max_nested_groups: 0
+max_fields_per_group: 0
+default_cardinality: -1
+strict_quota_enforcement: true
+host_bundle_policies: {}
+field_type_policies: {}
+icons:
+  enabled: false
+  upload_directory: "public://combi-grp-icons"
+  filename_prefix: ""
+  filename_suffix: ""
+  allowed_extensions: []
+  max_width: 64
+  max_height: 64

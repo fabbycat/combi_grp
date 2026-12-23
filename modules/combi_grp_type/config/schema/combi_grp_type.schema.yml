@@ -1,0 +1,42 @@
+combi_grp_type.combi_grp_type.*:
+  type: config_entity
+  label: 'Combi Group'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: label
+      label: 'Label'
+    description:
+      type: text
+      label: 'Description'
+    icon_media_id:
+      type: integer
+      label: 'Icon Media entity ID'
+      nullable: true
+    levels:
+      type: sequence
+      label: 'Defined internal levels'
+      sequence:
+        type: mapping
+        mapping:
+          level:
+            type: integer
+            label: 'Level depth number (0 = root, 1, 2, 3...)'
+          label:
+            type: label
+            label: 'Level label'
+          machine_name:
+            type: string
+            label: 'Subgroup machine name'
+          parent_level:
+            type: integer
+            nullable: true
+            label: 'Parent level number (null for Level 0 root)'
+          parent_machine_name:
+            type: string
+            label: 'Parent subgroup machine name'
+          cardinality:
+            type: integer
+            label: 'Max items allowed at this level (-1 for unlimited)'

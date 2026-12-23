@@ -1,0 +1,15 @@
+name: 'Combi Group Views'
+type: module
+description: 'Closure table Views relationships, depth/subgroup filters, and hierarchical rollup fields for Combi Groups.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp
+  - combi_grp_type:combi_grp_type
+  - drupal:field
+  - drupal:filter
+  - drupal:options
+  - drupal:system
+  - drupal:text
+  - drupal:user
+  - drupal:views

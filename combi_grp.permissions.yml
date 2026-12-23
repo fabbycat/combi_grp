@@ -1,0 +1,13 @@
+administer combi grp:
+  title: 'Administer combi groups'
+  description: 'Full access to configure, view, edit, and delete all combi group structures and items.'
+  restrict access: true
+
+view published combi grp items:
+  title: 'View published combi group items'
+  description: 'View published combi group content across host entities.'
+
+bypass combi grp access:
+  title: 'Bypass combi group access control'
+  description: 'View, edit, and delete any combi group item regardless of host entity permissions.'
+  restrict access: true

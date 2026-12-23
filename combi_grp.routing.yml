@@ -1,0 +1,7 @@
+combi_grp.admin_config_fields:
+  path: '/admin/config/fields'
+  defaults:
+    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _title: 'Fields'
+  requirements:
+    _permission: 'administer site configuration'

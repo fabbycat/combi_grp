@@ -1,0 +1,80 @@
+entity.combi_grp_type.collection:
+  path: '/admin/structure/combi-grp-types'
+  defaults:
+    _entity_list: 'combi_grp_type'
+    _title: 'Combi groups'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.add_form:
+  path: '/admin/structure/combi-grp-types/add'
+  defaults:
+    _entity_form: 'combi_grp_type.add'
+    _title: 'Add combi group'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.edit_form:
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}'
+  defaults:
+    _entity_form: 'combi_grp_type.edit'
+    _title: 'Edit combi group'
+  requirements:
+    _permission: 'administer combi grp types'
+
+entity.combi_grp_type.delete_form:
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/delete'
+  defaults:
+    _entity_form: 'combi_grp_type.delete'
+    _title: 'Delete combi group'
+  requirements:
+    _permission: 'administer combi grp types'
+
+combi_grp_manage.add_subgroup:
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/fields/add-subgroup'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageAddSubgroupForm'
+    _title: 'Add subgroup'
+  requirements:
+    _permission: 'administer combi grp types'
+  options:
+    parameters:
+      combi_grp_type:
+        type: 'entity:combi_grp_type'
+
+combi_grp_manage.delete_subgroup:
+  path: '/admin/structure/combi-grp-types/manage/{combi_grp_type}/fields/delete-subgroup/{subgroup}'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageDeleteSubgroupForm'
+    _title: 'Delete subgroup'
+  requirements:
+    _permission: 'administer combi grp types'
+  options:
+    parameters:
+      combi_grp_type:
+        type: 'entity:combi_grp_type'
+
+combi_grp_manage.settings:
+  path: '/admin/config/fields/combi-groups'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageSettingsForm'
+    _title: 'Combi groups'
+  requirements:
+    _permission: 'administer combi grp'
+
+combi_grp_manage.allowed_bundles:
+  path: '/admin/config/fields/combi-groups/allowed-bundles'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageAllowedBundlesForm'
+    _title: 'Allowed content types & bundles'
+  requirements:
+    _permission: 'administer combi grp'
+
+combi_grp_manage.allowed_fields:
+  path: '/admin/config/fields/combi-groups/allowed-fields'
+  defaults:
+    _form: '\Drupal\combi_grp_manage\Form\CombiGrpManageAllowedFieldsForm'
+    _title: 'Allowed field types'
+  requirements:
+    _permission: 'administer combi grp'
+

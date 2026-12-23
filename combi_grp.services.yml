@@ -1,0 +1,59 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\combi_grp\Service\CombiGrpTreeManager: ~
+  Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface: '@Drupal\combi_grp\Service\CombiGrpTreeManager'
+  combi_grp.tree_manager:
+    alias: Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface
+
+  Drupal\combi_grp\Hook\CombiGrpEntityLifecycleHooks: ~
+
+  Drupal\combi_grp\Service\CombiGrpTreeBuilder: ~
+  Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface: '@Drupal\combi_grp\Service\CombiGrpTreeBuilder'
+  combi_grp.tree_builder:
+    alias: Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface
+
+  Drupal\combi_grp\Service\CombiGrpPermissionProvider: ~
+  Drupal\combi_grp\Contract\CombiGrpPermissionProviderInterface: '@Drupal\combi_grp\Service\CombiGrpPermissionProvider'
+  combi_grp.permission_provider:
+    alias: Drupal\combi_grp\Contract\CombiGrpPermissionProviderInterface
+
+  Drupal\combi_grp\Service\CombiGrpAccessManager: ~
+  Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface: '@Drupal\combi_grp\Service\CombiGrpAccessManager'
+  combi_grp.access_manager:
+    alias: Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface
+
+  Drupal\combi_grp\Service\CombiGrpSettings: ~
+  Drupal\combi_grp\Contract\CombiGrpSettingsInterface: '@Drupal\combi_grp\Service\CombiGrpSettings'
+  combi_grp.settings:
+    alias: Drupal\combi_grp\Contract\CombiGrpSettingsInterface
+
+  Drupal\combi_grp\Service\CombiGrpIconManager: ~
+  Drupal\combi_grp\Contract\CombiGrpIconManagerInterface: '@Drupal\combi_grp\Service\CombiGrpIconManager'
+  combi_grp.icon_manager:
+    alias: Drupal\combi_grp\Contract\CombiGrpIconManagerInterface
+
+  Drupal\combi_grp\Service\CombiGrpRollupExtractor: ~
+  Drupal\combi_grp\Contract\CombiGrpRollupExtractorInterface: '@Drupal\combi_grp\Service\CombiGrpRollupExtractor'
+  combi_grp.rollup_extractor:
+    alias: Drupal\combi_grp\Contract\CombiGrpRollupExtractorInterface
+
+  Drupal\combi_grp\Service\CombiGrpTokenResolver: ~
+  Drupal\combi_grp\Contract\CombiGrpTokenResolverInterface: '@Drupal\combi_grp\Service\CombiGrpTokenResolver'
+  combi_grp.token_resolver:
+    alias: Drupal\combi_grp\Contract\CombiGrpTokenResolverInterface
+
+  Drupal\combi_grp\Service\CombiGrpViewsSchemaProvider: ~
+  Drupal\combi_grp\Contract\CombiGrpViewsSchemaProviderInterface: '@Drupal\combi_grp\Service\CombiGrpViewsSchemaProvider'
+  combi_grp.views_schema_provider:
+    alias: Drupal\combi_grp\Contract\CombiGrpViewsSchemaProviderInterface
+
+  Drupal\combi_grp\Service\CombiGrpHierarchyTableHelper: ~
+  Drupal\combi_grp\Contract\CombiGrpHierarchyTableHelperInterface: '@Drupal\combi_grp\Service\CombiGrpHierarchyTableHelper'
+  combi_grp.hierarchy_table_helper:
+    alias: Drupal\combi_grp\Contract\CombiGrpHierarchyTableHelperInterface
+
+  Drupal\combi_grp\Hook\CombiGrpBundlePolicyHooks: ~
+  Drupal\combi_grp\Hook\CombiGrpFieldPolicyHooks: ~

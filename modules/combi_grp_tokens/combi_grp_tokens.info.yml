@@ -1,0 +1,9 @@
+name: 'Combi Group Tokens'
+type: module
+description: 'Chainable ancestor, parent, child, sibling, and descendant rollup tokens built on drupal/token.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp
+  - drupal:field
+  - token:token

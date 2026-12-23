@@ -1,0 +1,6 @@
+combi_grp.admin_config_fields:
+  title: 'Fields'
+  route_name: combi_grp.admin_config_fields
+  parent: system.admin_config
+  description: 'Configure field types, field groups, and field display behavior.'
+  weight: -15

@@ -1,0 +1,18 @@
+views.field.combi_grp_views_rollup_text:
+  type: views_field
+  label: 'Combi Group rolled-up branch text'
+  mapping:
+    max_depth:
+      type: integer
+      label: 'Maximum traversal depth'
+    separator:
+      type: string
+      label: 'Text separator'
+
+views.field.combi_grp_views_hierarchy_indent:
+  type: views_field
+  label: 'Combi Group hierarchy depth indicator'
+  mapping:
+    indent_token:
+      type: string
+      label: 'Indentation prefix per level'

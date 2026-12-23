@@ -1,0 +1,21 @@
+combi_grp:
+  label: 'Combi Group Icons'
+  description: 'Default icons for Combi Group field categories and bundles.'
+  extractor: svg
+  config:
+    sources:
+      - icons/{icon_id}.svg
+  settings:
+    size:
+      title: 'Size'
+      type: integer
+      default: 36
+  template: >-
+    <svg
+      class="combi-grp-icon"
+      width="{{ size|default(36) }}"
+      height="{{ size|default(36) }}"
+      aria-hidden="true"
+    >
+      {{ content }}
+    </svg>

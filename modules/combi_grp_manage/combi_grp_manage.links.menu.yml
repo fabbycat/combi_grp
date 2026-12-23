@@ -1,0 +1,11 @@
+entity.combi_grp_type.collection:
+  title: 'Combi groups'
+  route_name: entity.combi_grp_type.collection
+  parent: system.admin_structure
+  description: 'Manage combi group bundles and their internal levels.'
+
+combi_grp_manage.settings:
+  title: 'Combi groups'
+  route_name: combi_grp_manage.settings
+  parent: combi_grp.admin_config_fields
+  description: 'Configure global limits, defaults, and Media icons for combi groups.'

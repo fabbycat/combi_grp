@@ -1,0 +1,88 @@
+combi_grp.settings:
+  type: config_object
+  label: "Combi group global settings"
+  mapping:
+    max_nested_groups:
+      type: integer
+      label: "Maximum nested subgroup depth (0 = unlimited)"
+    max_fields_per_group:
+      type: integer
+      label: "Maximum fields per group or subgroup (0 = unlimited)"
+    default_cardinality:
+      type: integer
+      label: "Default cardinality for new subgroups (-1 = unlimited)"
+    strict_quota_enforcement:
+      type: boolean
+      label: "Enforce nesting and field limits strictly in forms"
+    icons:
+      type: mapping
+      label: "Icon settings"
+      mapping:
+        enabled:
+          type: boolean
+          label: "Allow icons on combi group bundles"
+        upload_directory:
+          type: string
+          label: "Icon upload directory"
+        filename_prefix:
+          type: string
+          label: "Icon filename prefix"
+        filename_suffix:
+          type: string
+          label: "Icon filename suffix"
+        allowed_extensions:
+          type: sequence
+          label: "Allowed icon image types"
+          sequence:
+            type: string
+            label: "Image file extension"
+        max_width:
+          type: integer
+          label: "Maximum icon width (px)"
+        max_height:
+          type: integer
+          label: "Maximum icon height (px)"
+    host_bundle_policies:
+      type: sequence
+      label: "Host entity type bundle policies"
+      sequence:
+        type: mapping
+        label: "Entity type policy"
+        mapping:
+          allow_all:
+            type: boolean
+            label: "Allow all bundles (existing, installed, and created)"
+          allow_on_install:
+            type: boolean
+            label: "Allow bundles on install and creation"
+          allow_on_create:
+            type: boolean
+            label: "Allow bundles on creation"
+          bundles:
+            type: sequence
+            label: "Explicitly allowed bundle IDs"
+            sequence:
+              type: string
+              label: "Bundle ID"
+    field_type_policies:
+      type: sequence
+      label: 'Field category policies for Combi Groups'
+      sequence:
+        type: mapping
+        label: 'Field category policy'
+        mapping:
+          allow_all:
+            type: boolean
+            label: 'Allow all field types (existing, installed, and created)'
+          allow_on_install:
+            type: boolean
+            label: 'Allow field types on install and creation'
+          allow_on_create:
+            type: boolean
+            label: 'Allow field types on creation'
+          field_types:
+            type: sequence
+            label: 'Explicitly allowed field type plugin IDs'
+            sequence:
+              type: string
+              label: 'Field type plugin ID'

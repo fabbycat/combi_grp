@@ -1,0 +1,8 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\combi_grp_manage\Hook\CombiGrpManageEntityTypeHooks: ~
+  Drupal\combi_grp_manage\Hook\CombiGrpManageFieldUiHooks: ~
+  Drupal\combi_grp_manage\Hook\CombiGrpManageDisplayHooks: ~

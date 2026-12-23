@@ -1,0 +1,17 @@
+combi_grp_manage.settings_tab:
+  route_name: combi_grp_manage.settings
+  title: 'Settings'
+  base_route: combi_grp_manage.settings
+  weight: 0
+
+combi_grp_manage.allowed_bundles_tab:
+  route_name: combi_grp_manage.allowed_bundles
+  title: 'Allowed bundles'
+  base_route: combi_grp_manage.settings
+  weight: 10
+
+combi_grp_manage.allowed_fields_tab:
+  route_name: combi_grp_manage.allowed_fields
+  title: 'Allowed fields'
+  base_route: combi_grp_manage.settings
+  weight: 20

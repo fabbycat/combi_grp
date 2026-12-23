@@ -1,0 +1,13 @@
+plugin.plugin_configuration.search_api_processor.combi_grp_search_recursive_rollup:
+  type: search_api.default_processor_configuration
+  label: 'Combi Group Recursive Rollup processor configuration'
+  mapping:
+    max_depth:
+      type: integer
+      label: 'Maximum traversal depth'
+    include_subgroups:
+      type: string
+      label: 'Included subgroup machine names'
+    exclude_fields:
+      type: string
+      label: 'Excluded field machine names'

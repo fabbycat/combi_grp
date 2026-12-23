@@ -1,0 +1,9 @@
+name: 'Combi Group Search'
+type: module
+description: 'Recursive Search API indexing processor and descendant rollup property for Combi Groups.'
+package: 'Combi Group'
+core_version_requirement: ^12
+dependencies:
+  - combi_grp:combi_grp
+  - drupal:field
+  - search_api:search_api

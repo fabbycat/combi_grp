@@ -1,0 +1,4 @@
+field_category_icon:
+  css:
+    theme:
+      css/combi-grp.field-category.css: {}

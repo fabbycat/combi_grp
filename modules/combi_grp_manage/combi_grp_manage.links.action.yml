@@ -1,0 +1,18 @@
+entity.combi_grp_type.add_form:
+  route_name: entity.combi_grp_type.add_form
+  title: 'Add combi group'
+  appears_on:
+    - entity.combi_grp_type.collection
+
+combi_grp_manage.add_subgroup:
+  route_name: combi_grp_manage.add_subgroup
+  title: 'Create new subgroup'
+  weight: 10
+  appears_on:
+    - entity.combi_grp.field_ui_fields
+  options:
+    attributes:
+      class:
+        - use-ajax
+      data-dialog-type: modal
+      data-dialog-options: '{"width":700}'
