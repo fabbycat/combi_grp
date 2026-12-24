@@ -51,38 +51,32 @@ combi_grp.settings:
         mapping:
           allow_all:
             type: boolean
-            label: "Allow all bundles (existing, installed, and created)"
+            label: "Allow all bundles (installed and created)"
           allow_on_install:
             type: boolean
-            label: "Allow bundles on install and creation"
+            label: "Allow bundles on install"
           allow_on_create:
             type: boolean
             label: "Allow bundles on creation"
           bundles:
             type: sequence
-            label: "Explicitly allowed bundle IDs"
+            label: "Active bundle IDs"
             sequence:
               type: string
               label: "Bundle ID"
     field_type_policies:
       type: sequence
-      label: 'Field category policies for Combi Groups'
+      label: "Field category policies for Combi Groups"
       sequence:
         type: mapping
-        label: 'Field category policy'
+        label: "Field category policy"
         mapping:
           allow_all:
             type: boolean
-            label: 'Allow all field types (existing, installed, and created)'
-          allow_on_install:
-            type: boolean
-            label: 'Allow field types on install and creation'
-          allow_on_create:
-            type: boolean
-            label: 'Allow field types on creation'
+            label: "Allow all field types (on install)"
           field_types:
             type: sequence
-            label: 'Explicitly allowed field type plugin IDs'
+            label: "Active field type plugin IDs"
             sequence:
               type: string
-              label: 'Field type plugin ID'
+              label: "Field type plugin ID"

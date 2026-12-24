@@ -40,12 +40,14 @@ final readonly class CombiGrpBundlePolicyHooks {
     }
 
     $policy = $this->settings->getHostEntityPolicy($targetEntityTypeId);
-    $shouldAutoAllow = $policy['allow_all'] || $policy['allow_on_create'] || ($policy['allow_on_install'] && $entity->isSyncing());
-    if (!$shouldAutoAllow) {
-      return;
-    }
+    $isInstall = $entity->isSyncing();
+    $shouldAllow = $policy['allow_all']
+      || ($isInstall && $policy['allow_on_install'])
+      || (!$isInstall && $policy['allow_on_create']);
 
-    $this->appendAllowedBundle($targetEntityTypeId, (string) $entity->id());
+    if ($shouldAllow) {
+      $this->appendAllowedBundle($targetEntityTypeId, (string) $entity->id());
+    }
   }
 
   /**
@@ -62,13 +64,13 @@ final readonly class CombiGrpBundlePolicyHooks {
         continue;
       }
 
-      $policy = $this->settings->getHostEntityPolicy($entityTypeId);
+      $policy = $this->settings->getHostEntityPolicy((string) $entityTypeId);
       if (!$policy['allow_all'] && !$policy['allow_on_install']) {
         continue;
       }
 
-      foreach (array_keys($this->bundleInfo->getBundleInfo($entityTypeId)) as $bundleId) {
-        $this->appendAllowedBundle($entityTypeId, (string) $bundleId);
+      foreach (array_keys($this->bundleInfo->getBundleInfo((string) $entityTypeId)) as $bundleId) {
+        $this->appendAllowedBundle((string) $entityTypeId, (string) $bundleId);
       }
     }
   }
@@ -79,7 +81,7 @@ final readonly class CombiGrpBundlePolicyHooks {
   private function resolveTargetContentEntityType(string $bundleConfigEntityTypeId): ?string {
     foreach ($this->entityTypeManager->getDefinitions() as $entityTypeId => $definition) {
       if ($entityTypeId !== 'combi_grp' && $definition instanceof ContentEntityTypeInterface && $definition->getBundleEntityType() === $bundleConfigEntityTypeId) {
-        return $entityTypeId;
+        return (string) $entityTypeId;
       }
     }
     return NULL;

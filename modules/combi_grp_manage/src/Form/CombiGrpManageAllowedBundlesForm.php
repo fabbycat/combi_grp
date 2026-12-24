@@ -62,7 +62,7 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $form['help'] = [
-      '#markup' => '<p>' . new TranslatableMarkup('Configure which entity types and bundles can have Combi Group fields attached.') . '</p>',
+      '#markup' => '<p>' . new TranslatableMarkup('Configure which entity types and bundles can have Combi Group fields attached. Leave all bundles unchecked on an entity type to allow all of its bundles by default.') . '</p>',
     ];
 
     $form['entity_types'] = [
@@ -70,8 +70,9 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
       '#tree' => TRUE,
     ];
 
+    $allBundles = $this->bundleInfo->getAllBundleInfo();
     foreach ($this->getFieldableContentTypes() as $entityTypeId => $label) {
-      $group = $this->buildEntityTypeGroup($entityTypeId, $label);
+      $group = $this->buildEntityTypeGroup($entityTypeId, $label, $allBundles[$entityTypeId] ?? []);
       if ($group !== []) {
         $form['entity_types'][$entityTypeId] = $group;
       }
@@ -90,15 +91,14 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
 
     $policies = [];
     foreach ((array) $form_state->getValue('entity_types') as $entityTypeId => $values) {
+      $typeId = (string) $entityTypeId;
       $allowAll = !empty($values['allow_all']);
-      $bundles = $allowAll
-        ? array_map('strval', array_keys($this->bundleInfo->getBundleInfo((string) $entityTypeId)))
-        : array_values(array_map('strval', array_filter((array) ($values['bundles'] ?? []))));
+      $bundles = array_values(array_map('strval', array_filter((array) ($values['bundles'] ?? []))));
 
-      $policies[(string) $entityTypeId] = [
+      $policies[$typeId] = [
         'allow_all' => $allowAll,
-        'allow_on_install' => !empty($values['allow_on_install']),
-        'allow_on_create' => !empty($values['allow_on_create']),
+        'allow_on_install' => $allowAll || !empty($values['allow_on_install']),
+        'allow_on_create' => $allowAll || !empty($values['allow_on_create']),
         'bundles' => $bundles,
       ];
     }
@@ -115,7 +115,7 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
     $types = [];
     foreach ($this->entityTypeManager->getDefinitions() as $entityTypeId => $definition) {
       if ($entityTypeId !== 'combi_grp' && $definition instanceof ContentEntityTypeInterface && $definition->get('field_ui_base_route')) {
-        $types[$entityTypeId] = (string) $definition->getLabel();
+        $types[(string) $entityTypeId] = (string) $definition->getLabel();
       }
     }
     asort($types);
@@ -123,11 +123,11 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
   }
 
   /**
-   *
+   * @param array<string, array<string, mixed>> $bundleList
    */
-  private function buildEntityTypeGroup(string $entityTypeId, string $label): array {
+  private function buildEntityTypeGroup(string $entityTypeId, string $label, array $bundleList): array {
     $options = [];
-    foreach ($this->bundleInfo->getBundleInfo($entityTypeId) as $bundleId => $info) {
+    foreach ($bundleList as $bundleId => $info) {
       $options[(string) $bundleId] = (string) ($info['label'] ?? $bundleId);
     }
     if ($options === []) {
@@ -143,10 +143,7 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
       '#type' => 'checkboxes',
       '#title' => new TranslatableMarkup('Allowed @label bundles', ['@label' => strtolower($label)]),
       '#options' => $options,
-      '#default_value' => $policy['allow_all'] ? array_keys($options) : $policy['bundles'],
-      '#states' => [
-        'disabled' => [':input[name="entity_types[' . $entityTypeId . '][allow_all]"]' => ['checked' => TRUE]],
-      ],
+      '#default_value' => array_values(array_intersect($policy['bundles'], array_keys($options))),
     ];
 
     return $group;
@@ -157,19 +154,18 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
    */
   private function buildPolicyElements(string $entityTypeId, array $policy): array {
     $allowAllSelector = ':input[name="entity_types[' . $entityTypeId . '][allow_all]"]';
-    $installSelector = ':input[name="entity_types[' . $entityTypeId . '][allow_on_install]"]';
 
     return [
       'allow_all' => [
         '#type' => 'checkbox',
         '#title' => new TranslatableMarkup('Allow all bundles'),
-        '#description' => new TranslatableMarkup('Automatically allow all existing bundles plus any bundles added on module install or creation.'),
+        '#description' => new TranslatableMarkup('Automatically allow bundles created when modules or configurations are installed, as well as newly created bundles.'),
         '#default_value' => $policy['allow_all'],
       ],
       'allow_on_install' => [
         '#type' => 'checkbox',
         '#title' => new TranslatableMarkup('Allow bundles on install'),
-        '#description' => new TranslatableMarkup('Automatically allow bundles created when modules or configuration are installed, as well as newly created bundles.'),
+        '#description' => new TranslatableMarkup('Automatically allow bundles created when modules or configurations are installed.'),
         '#default_value' => $policy['allow_on_install'],
         '#states' => ['disabled' => [$allowAllSelector => ['checked' => TRUE]]],
       ],
@@ -178,13 +174,7 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
         '#title' => new TranslatableMarkup('Allow bundles on creation'),
         '#description' => new TranslatableMarkup('Automatically allow new bundles when created through the UI or API.'),
         '#default_value' => $policy['allow_on_create'],
-        '#states' => [
-          'disabled' => [
-            [$allowAllSelector => ['checked' => TRUE]],
-            'or',
-            [$installSelector => ['checked' => TRUE]],
-          ],
-        ],
+        '#states' => ['disabled' => [$allowAllSelector => ['checked' => TRUE]]],
       ],
     ];
   }

@@ -38,8 +38,7 @@ final readonly class CombiGrpHierarchyTableHelper implements CombiGrpHierarchyTa
     foreach ($options as $groupOrKey => $value) {
       if (!is_array($value)) {
         $typeId = (string) $groupOrKey;
-        $category = (string) ($definitions[$typeId]['category'] ?? 'general');
-        if ($isAllowed($typeId, $category)) {
+        if ($isAllowed($typeId, $this->resolveFieldCategory($definitions, $typeId))) {
           $filtered[$groupOrKey] = $value;
         }
         continue;
@@ -48,8 +47,7 @@ final readonly class CombiGrpHierarchyTableHelper implements CombiGrpHierarchyTa
       $kept = [];
       foreach ($value as $typeKey => $label) {
         $typeId = (string) $typeKey;
-        $category = (string) ($definitions[$typeId]['category'] ?? 'general');
-        if ($isAllowed($typeId, $category)) {
+        if ($isAllowed($typeId, $this->resolveFieldCategory($definitions, $typeId))) {
           $kept[$typeKey] = $label;
         }
       }
@@ -60,6 +58,14 @@ final readonly class CombiGrpHierarchyTableHelper implements CombiGrpHierarchyTa
     }
 
     return $filtered;
+  }
+
+  /**
+   * @param array<string, array<string, mixed>> $definitions
+   */
+  private function resolveFieldCategory(array $definitions, string $typeId): string {
+    $rawCategory = (string) ($definitions[$typeId]['category'] ?? '');
+    return $rawCategory !== '' ? $rawCategory : 'other';
   }
 
   /**

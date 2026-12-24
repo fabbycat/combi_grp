@@ -41,13 +41,14 @@ final readonly class CombiGrpFieldPolicyHooks {
     foreach ($this->fieldTypeManager->getDefinitions() as $fieldTypeId => $definition) {
       $typeId = (string) $fieldTypeId;
       $provider = (string) ($definition['provider'] ?? '');
-      $category = (string) ($definition['category'] ?? 'general');
+      $rawCategory = (string) ($definition['category'] ?? '');
+      $category = $rawCategory !== '' ? $rawCategory : 'other';
 
       if (str_starts_with($typeId, 'combi_grp_ref') || !in_array($provider, $modules, TRUE)) {
         continue;
       }
 
-      if ($this->shouldAutoAllowCategory($category) && $this->appendFieldType($policies, $category, $typeId)) {
+      if ($this->settings->getFieldCategoryPolicy($category)['allow_all'] && $this->appendFieldType($policies, $category, $typeId)) {
         $changed = TRUE;
       }
     }
@@ -55,14 +56,6 @@ final readonly class CombiGrpFieldPolicyHooks {
     if ($changed) {
       $config->set('field_type_policies', $policies)->save();
     }
-  }
-
-  /**
-   *
-   */
-  private function shouldAutoAllowCategory(string $category): bool {
-    $policy = $this->settings->getFieldCategoryPolicy($category);
-    return $policy['allow_all'] || $policy['allow_on_install'] || $policy['allow_on_create'];
   }
 
   /**

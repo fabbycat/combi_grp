@@ -160,16 +160,11 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
    */
   public function isHostBundleAllowed(string $entityTypeId, string $bundleId): bool {
     if ($entityTypeId === 'combi_grp') {
-      return FALSE;
-    }
-
-    $policies = $this->getSetting('host_bundle_policies', []);
-    if (!is_array($policies) || $policies === []) {
       return TRUE;
     }
 
     $policy = $this->getHostEntityPolicy($entityTypeId);
-    if ($policy['allow_all']) {
+    if ($policy['bundles'] === []) {
       return TRUE;
     }
 
@@ -185,8 +180,6 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
 
     return [
       'allow_all' => (bool) ($policy['allow_all'] ?? FALSE),
-      'allow_on_install' => (bool) ($policy['allow_on_install'] ?? FALSE),
-      'allow_on_create' => (bool) ($policy['allow_on_create'] ?? FALSE),
       'field_types' => is_array($policy['field_types'] ?? NULL) ? array_values($policy['field_types']) : [],
     ];
   }
@@ -194,18 +187,13 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
   /**
    *
    */
-  public function isFieldTypeAllowed(string $fieldTypeId, string $categoryId = 'general'): bool {
+  public function isFieldTypeAllowed(string $fieldTypeId, string $categoryId = 'other'): bool {
     if (str_starts_with($fieldTypeId, 'combi_grp_ref')) {
       return FALSE;
     }
 
-    $policies = $this->getSetting('field_type_policies', []);
-    if (!is_array($policies) || $policies === []) {
-      return TRUE;
-    }
-
     $policy = $this->getFieldCategoryPolicy($categoryId);
-    if ($policy['allow_all']) {
+    if ($policy['field_types'] === []) {
       return TRUE;
     }
 

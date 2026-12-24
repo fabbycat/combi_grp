@@ -101,13 +101,13 @@ interface CombiGrpSettingsInterface {
   /**
    * Returns policy configuration for a specific field type category.
    *
-   * @return array{allow_all: bool, allow_on_install: bool, allow_on_create: bool, field_types: string[]}
+   * @return array{allow_all: bool, field_types: string[]}
    */
   public function getFieldCategoryPolicy(string $categoryId): array;
 
   /**
    * Checks whether a given field type plugin ID may be added inside Combi Groups.
    */
-  public function isFieldTypeAllowed(string $fieldTypeId, string $categoryId = 'general'): bool;
+  public function isFieldTypeAllowed(string $fieldTypeId, string $categoryId = 'other'): bool;
 
 }

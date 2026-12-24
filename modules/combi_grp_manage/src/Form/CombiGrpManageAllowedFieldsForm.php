@@ -61,7 +61,7 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $form['help'] = [
-      '#markup' => '<p>' . new TranslatableMarkup('Configure which field types may be added inside Combi Group bundles and subgroups.') . '</p>',
+      '#markup' => '<p>' . new TranslatableMarkup('Configure which field types may be added inside Combi Group bundles and subgroups. Leave all field types unchecked in a group to allow all of its field types by default.') . '</p>',
     ];
 
     $form['categories'] = [
@@ -84,19 +84,13 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
       return;
     }
 
-    $grouped = $this->getGroupedFieldTypes();
     $policies = [];
-
     foreach ((array) $form_state->getValue('categories') as $categoryId => $values) {
-      $allowAll = !empty($values['allow_all']);
-      $fieldTypes = $allowAll
-        ? array_map('strval', array_keys($grouped[$categoryId]['options'] ?? []))
-        : array_values(array_map('strval', array_filter((array) ($values['field_types'] ?? []))));
+      $catId = (string) $categoryId;
+      $fieldTypes = array_values(array_map('strval', array_filter((array) ($values['field_types'] ?? []))));
 
-      $policies[(string) $categoryId] = [
-        'allow_all' => $allowAll,
-        'allow_on_install' => !empty($values['allow_on_install']),
-        'allow_on_create' => !empty($values['allow_on_create']),
+      $policies[$catId] = [
+        'allow_all' => !empty($values['allow_all']),
         'field_types' => $fieldTypes,
       ];
     }
@@ -118,17 +112,17 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
         continue;
       }
 
-      $categoryId = (string) ($definition['category'] ?? 'general');
-      $categoryLabel = isset($categories[$categoryId]['label'])
+      $rawCategory = (string) ($definition['category'] ?? '');
+      $categoryId = ($rawCategory !== '' && isset($categories[$rawCategory])) ? $rawCategory : 'other';
+      $categoryLabel = $categoryId !== 'other'
         ? (string) $categories[$categoryId]['label']
-        : ucfirst($categoryId);
+        : (string) new TranslatableMarkup('Other');
 
       $grouped[$categoryId]['label'] = $categoryLabel;
       $grouped[$categoryId]['options'][(string) $fieldTypeId] = (string) ($definition['label'] ?? $fieldTypeId);
     }
 
     uasort($grouped, static fn(array $left, array $right): int => $left['label'] <=> $right['label']);
-
     foreach ($grouped as &$item) {
       asort($item['options']);
     }
@@ -141,58 +135,24 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
    */
   private function buildCategoryGroup(string $categoryId, string $label, array $options): array {
     $policy = $this->combiGrpSettings->getFieldCategoryPolicy($categoryId);
-    $isOpen = $policy['allow_all'] || $policy['allow_on_install'] || $policy['allow_on_create'] || $policy['field_types'] !== [];
+    $isOpen = $policy['allow_all'] || $policy['field_types'] !== [];
     $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $isOpen);
-    $group += $this->buildPolicyElements($categoryId, $policy);
+
+    $group['allow_all'] = [
+      '#type' => 'checkbox',
+      '#title' => new TranslatableMarkup('Allow all field types'),
+      '#description' => new TranslatableMarkup('Automatically allow field types provided by newly installed modules.'),
+      '#default_value' => $policy['allow_all'],
+    ];
 
     $group['field_types'] = [
       '#type' => 'checkboxes',
       '#title' => new TranslatableMarkup('Allowed @label field types', ['@label' => strtolower($label)]),
       '#options' => $options,
-      '#default_value' => $policy['allow_all'] ? array_keys($options) : $policy['field_types'],
-      '#states' => [
-        'disabled' => [':input[name="categories[' . $categoryId . '][allow_all]"]' => ['checked' => TRUE]],
-      ],
+      '#default_value' => array_values(array_intersect($policy['field_types'], array_keys($options))),
     ];
 
     return $group;
-  }
-
-  /**
-   *
-   */
-  private function buildPolicyElements(string $categoryId, array $policy): array {
-    $allowAllSelector = ':input[name="categories[' . $categoryId . '][allow_all]"]';
-    $installSelector = ':input[name="categories[' . $categoryId . '][allow_on_install]"]';
-
-    return [
-      'allow_all' => [
-        '#type' => 'checkbox',
-        '#title' => new TranslatableMarkup('Allow all field types'),
-        '#description' => new TranslatableMarkup('Automatically allow all existing field types plus any added on module install or creation.'),
-        '#default_value' => $policy['allow_all'],
-      ],
-      'allow_on_install' => [
-        '#type' => 'checkbox',
-        '#title' => new TranslatableMarkup('Allow field types on install'),
-        '#description' => new TranslatableMarkup('Automatically allow field types provided by newly installed modules, as well as newly created field types.'),
-        '#default_value' => $policy['allow_on_install'],
-        '#states' => ['disabled' => [$allowAllSelector => ['checked' => TRUE]]],
-      ],
-      'allow_on_create' => [
-        '#type' => 'checkbox',
-        '#title' => new TranslatableMarkup('Allow field types on creation'),
-        '#description' => new TranslatableMarkup('Automatically allow newly registered field types.'),
-        '#default_value' => $policy['allow_on_create'],
-        '#states' => [
-          'disabled' => [
-            [$allowAllSelector => ['checked' => TRUE]],
-            'or',
-            [$installSelector => ['checked' => TRUE]],
-          ],
-        ],
-      ],
-    ];
   }
 
 }
