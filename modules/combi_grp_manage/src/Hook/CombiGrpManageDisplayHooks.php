@@ -17,6 +17,9 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
+/**
+ *
+ */
 final readonly class CombiGrpManageDisplayHooks {
 
   public function __construct(
@@ -27,7 +30,9 @@ final readonly class CombiGrpManageDisplayHooks {
     private RouteMatchInterface $routeMatch,
   ) {}
 
-  #[Hook('form_entity_form_display_edit_form_alter')]
+  /**
+ *
+ */
   #[Hook('form_entity_view_display_edit_form_alter')]
   public function alterDisplayOverviewForm(array &$form, FormStateInterface $formState): void {
     $bundle = $this->resolveCurrentBundle();
@@ -36,7 +41,8 @@ final readonly class CombiGrpManageDisplayHooks {
     }
 
     $fieldsTable = &$form['fields'];
-    $fieldKeys = array_filter(array_keys($fieldsTable), static fn(string|int $k): bool => is_string($k) && !str_starts_with($k, '#'));
+    $fieldKeys = array_filter(array_keys($fieldsTable), static fn(string|int $key): bool => is_string($key) && !str_starts_with($key, '#'));
+
     $placed = [];
     $ordered = [];
 
@@ -53,12 +59,16 @@ final readonly class CombiGrpManageDisplayHooks {
       }
     }
 
-    $properties = array_filter($fieldsTable, static fn(string|int $k): bool => is_string($k) && str_starts_with($k, '#'), ARRAY_FILTER_USE_KEY);
+    $properties = array_filter($fieldsTable, static fn(string|int $key): bool => is_string($key) && str_starts_with($key, '#'), ARRAY_FILTER_USE_KEY);
+
     $fieldsTable = $properties + $ordered;
     array_unshift($form['actions']['submit']['#submit'], [$this, 'extractSubgroupsFromDisplayForm']);
     $formState->set('combi_grp_bundle_id', $bundle->id());
   }
 
+  /**
+   *
+   */
   public function extractSubgroupsFromDisplayForm(array &$form, FormStateInterface $formState): void {
     $formObject = $formState->getFormObject();
     $display = $formObject instanceof EntityFormInterface ? $formObject->getEntity() : NULL;
@@ -78,6 +88,9 @@ final readonly class CombiGrpManageDisplayHooks {
     }
   }
 
+  /**
+   *
+   */
   private function resolveCurrentBundle(): ?CombiGrpTypeInterface {
     $param = $this->routeMatch->getParameter('combi_grp_type');
     if ($param instanceof CombiGrpTypeInterface) {
@@ -90,6 +103,9 @@ final readonly class CombiGrpManageDisplayHooks {
     return NULL;
   }
 
+  /**
+   *
+   */
   private function collectSubgroupRows(
     string $bundleId,
     string $subgroupName,
@@ -109,6 +125,9 @@ final readonly class CombiGrpManageDisplayHooks {
     }
   }
 
+  /**
+   *
+   */
   private function buildDisplaySubgroupRow(CombiGrpLevelDefinition $subgroup): array {
     return [
       '#attributes' => ['class' => ['combi-grp-subgroup-row', 'combi-grp-level-' . $subgroup->level]],
@@ -133,6 +152,9 @@ final readonly class CombiGrpManageDisplayHooks {
     ];
   }
 
+  /**
+   *
+   */
   private function decorateDisplayFieldRow(array $row, int $indentLevel): array {
     $row['#attributes']['class'][] = 'combi-grp-nested-field';
     if (isset($row['human_name']['#markup'])) {

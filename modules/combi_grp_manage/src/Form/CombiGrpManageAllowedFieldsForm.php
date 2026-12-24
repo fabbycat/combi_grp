@@ -127,7 +127,8 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
       $grouped[$categoryId]['options'][(string) $fieldTypeId] = (string) ($definition['label'] ?? $fieldTypeId);
     }
 
-    uasort($grouped, static fn(array $a, array $b): int => $a['label'] <=> $b['label']);
+    uasort($grouped, static fn(array $left, array $right): int => $left['label'] <=> $right['label']);
+
     foreach ($grouped as &$item) {
       asort($item['options']);
     }

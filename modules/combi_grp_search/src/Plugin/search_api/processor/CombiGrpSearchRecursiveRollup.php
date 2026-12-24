@@ -19,6 +19,9 @@ use Drupal\search_api\Processor\ProcessorPluginBase;
 use Drupal\search_api\Processor\ProcessorProperty;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ *
+ */
 #[SearchApiProcessor(
   id: 'combi_grp_search_recursive_rollup',
   label: new TranslatableMarkup('Combi Group Recursive Rollup'),
@@ -35,12 +38,18 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
 
   private CombiGrpRollupExtractorInterface $rollupExtractor;
 
+  /**
+   *
+   */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->rollupExtractor = $container->get(CombiGrpRollupExtractorInterface::class);
     return $instance;
   }
 
+  /**
+   *
+   */
   public function defaultConfiguration(): array {
     return [
       'max_depth' => 0,
@@ -49,7 +58,12 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
     ] + parent::defaultConfiguration();
   }
 
+  /**
+   *
+   */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+    $form['#parents'] ??= [];
+    $form_state->setCached(FALSE);
     $form['max_depth'] = [
       '#type' => 'number',
       '#title' => new TranslatableMarkup('Maximum traversal depth'),
@@ -76,7 +90,14 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
     return $form;
   }
 
+  /**
+   *
+   */
   public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void {
+    if (!isset($form['max_depth'])) {
+      return;
+    }
+
     $this->setConfiguration([
       'max_depth' => max(0, (int) $form_state->getValue('max_depth')),
       'include_subgroups' => trim((string) $form_state->getValue('include_subgroups')),
@@ -84,6 +105,9 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
     ]);
   }
 
+  /**
+   *
+   */
   public function getPropertyDefinitions(?DatasourceInterface $datasource = NULL): array {
     if ($datasource !== NULL) {
       return [];
@@ -99,6 +123,9 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
     ];
   }
 
+  /**
+   *
+   */
   public function addFieldValues(ItemInterface $item): void {
     $entity = $item->getOriginalObject()?->getValue();
     if (!$entity instanceof FieldableEntityInterface) {
@@ -120,10 +147,15 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
       return;
     }
 
-    foreach ($this->filterForPropertyPath($item->getFields(), NULL, self::PROPERTY_NAME) as $field) {
+    foreach ($this->getFieldsHelper()->filterForPropertyPath($item->getFields(), NULL, self::PROPERTY_NAME) as $field) {
       $field->addValue($rolledUpText);
     }
+
   }
+
+  /**
+   * @return string[]
+   */
 
   /**
    * @return string[]
@@ -132,7 +164,7 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
     if (trim($csv) === '') {
       return [];
     }
-    return array_values(array_filter(array_map('trim', explode(',', $csv)), static fn(string $v): bool => $v !== ''));
+    return array_values(array_filter(array_map('trim', explode(',', $csv)), static fn(string $item): bool => $item !== ''));
   }
 
 }

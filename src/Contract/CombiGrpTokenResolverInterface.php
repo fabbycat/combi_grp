@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\combi_grp\Contract;
 
 use Drupal\Core\Render\BubbleableMetadata;
+use Drupal\Core\Entity\FieldableEntityInterface;
 
 /**
  *
@@ -29,7 +30,6 @@ interface CombiGrpTokenResolverInterface {
     ?BubbleableMetadata $bubbleableMetadata = NULL,
   ): ?string;
 
-
   /**
    * Resolves a map of sub-tokens ([prefix => original_token]) against a single item.
    *
@@ -40,6 +40,28 @@ interface CombiGrpTokenResolverInterface {
   public function resolvePrefixedTokens(
     CombiGrpItemInterface $item,
     array $prefixedTokens,
+    array $options = [],
+    ?BubbleableMetadata $bubbleableMetadata = NULL,
+  ): array;
+
+  /**
+   * Returns standard token definitions for any CombiGrpItemInterface token type.
+   *
+   * @return array<string, array<string, mixed>>
+   */
+  public function getStandardTokenDefinitions(string $targetTokenType = 'combi_grp'): array;
+
+  /**
+   * Resolves all prefixed tokens for a single host entity field (e.g. field_my_group:*).
+   *
+   * @param array<string, string> $fieldTokens
+   *
+   * @return array<string, string>
+   */
+  public function resolveHostFieldTokens(
+    FieldableEntityInterface $host,
+    string $fieldName,
+    array $fieldTokens,
     array $options = [],
     ?BubbleableMetadata $bubbleableMetadata = NULL,
   ): array;

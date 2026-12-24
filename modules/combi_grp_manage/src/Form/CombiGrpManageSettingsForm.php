@@ -164,6 +164,24 @@ final class CombiGrpManageSettingsForm extends CombiGrpSettingsFormBase {
         '#default_value' => $this->combiGrpSettings->getIconUploadDirectory(),
         '#states' => $visibleState,
       ],
+      ...$this->buildIconNamingSettings($visibleState),
+      'allowed_extensions' => [
+        '#type' => 'select',
+        '#title' => new TranslatableMarkup('Allowed image types'),
+        '#description' => new TranslatableMarkup('Formats detected from the active image toolkit (plus SVG).'),
+        '#options' => $this->combiGrpSettings->getAvailableToolkitIconExtensions(),
+        '#multiple' => TRUE,
+        '#default_value' => $this->combiGrpSettings->getAllowedIconExtensions(),
+        '#states' => $visibleState,
+      ],
+    ];
+  }
+
+  /**
+   *
+   */
+  private function buildIconNamingSettings(array $visibleState): array {
+    return [
       'filename_prefix' => [
         '#type' => 'textfield',
         '#title' => new TranslatableMarkup('Icon filename prefix'),
@@ -178,15 +196,6 @@ final class CombiGrpManageSettingsForm extends CombiGrpSettingsFormBase {
         '#description' => new TranslatableMarkup('Optional suffix appended before the file extension (e.g. <code>_icon</code>).'),
         '#default_value' => $this->combiGrpSettings->getIconFilenameSuffix(),
         '#maxlength' => 64,
-        '#states' => $visibleState,
-      ],
-      'allowed_extensions' => [
-        '#type' => 'select',
-        '#title' => new TranslatableMarkup('Allowed image types'),
-        '#description' => new TranslatableMarkup('Formats detected from the active image toolkit (plus SVG).'),
-        '#options' => $this->combiGrpSettings->getAvailableToolkitIconExtensions(),
-        '#multiple' => TRUE,
-        '#default_value' => $this->combiGrpSettings->getAllowedIconExtensions(),
         '#states' => $visibleState,
       ],
     ];
