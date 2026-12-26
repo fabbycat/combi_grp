@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\ValueObject;
 
+use Drupal\combi_grp\Enum\CombiGrpFieldRequirement;
+
 /**
  *
  */
@@ -20,8 +22,8 @@ final readonly class CombiGrpFieldAttachmentOptions {
    *   Field instance settings.
    * @param int $cardinality
    *   Field cardinality (-1 = unlimited, 1 = single value).
-   * @param bool $required
-   *   Whether the field instance is required.
+   * @param \Drupal\combi_grp\Enum\CombiGrpFieldRequirement $requirement
+   *   Whether the field instance is optional or required.
    */
   public function __construct(
     public string $label = '',
@@ -29,7 +31,14 @@ final readonly class CombiGrpFieldAttachmentOptions {
     public array $storageSettings = [],
     public array $fieldSettings = [],
     public int $cardinality = 1,
-    public bool $required = FALSE,
+    public CombiGrpFieldRequirement $requirement = CombiGrpFieldRequirement::Optional,
   ) {}
+
+  /**
+   *
+   */
+  public function isRequired(): bool {
+    return $this->requirement === CombiGrpFieldRequirement::Required;
+  }
 
 }

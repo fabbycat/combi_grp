@@ -7,11 +7,13 @@ namespace Drupal\combi_grp\Service;
 use Drupal\combi_grp\Contract\CombiGrpItemInterface;
 use Drupal\combi_grp\Contract\CombiGrpNestedWidgetHandlerInterface;
 use Drupal\combi_grp\Contract\CombiGrpTreeBuilderInterface;
-use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 
+/**
+ *
+ */
 final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidgetHandlerInterface {
 
   public function __construct(
@@ -20,6 +22,9 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
     private CombiGrpTreeBuilderInterface $treeBuilder,
   ) {}
 
+  /**
+   *
+   */
   public function buildActiveFormFields(
     CombiGrpItemInterface $item,
     array $activeFieldNames,
@@ -42,6 +47,9 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
     return $rendered;
   }
 
+  /**
+   *
+   */
   public function saveBranchEntity(
     CombiGrpItemInterface $item,
     array $activeFieldNames,
@@ -66,6 +74,9 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
     unset($form['#id']);
   }
 
+  /**
+   *
+   */
   public function hydrateTreeState(CombiGrpItemInterface $root, array $levels): array {
     $childrenBySubgroup = [];
     $existingChildren = $root->getChildren();
@@ -85,6 +96,9 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
     return ['entity' => $root, 'children' => $childrenBySubgroup];
   }
 
+  /**
+   *
+   */
   public function appendStubNode(
     FormStateInterface $formState,
     string $stateKey,
@@ -95,31 +109,67 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
     int $level,
   ): void {
     $treeState = (array) $formState->get($stateKey);
-    $existing = (array) (NestedArray::getValue($treeState, $addPath) ?? []);
+    $existing = (array) ($this->readNestedValue($treeState, $addPath) ?? []);
     $existing[] = [
       'entity' => $this->createStubEntity($entityTypeId, $bundleId, $subgroupName, $level),
       'children' => [],
     ];
-    NestedArray::setValue($treeState, $addPath, $existing);
+    $this->writeNestedValue($treeState, $addPath, $existing);
     $formState->set($stateKey, $treeState);
     $formState->setRebuild();
   }
 
+  /**
+   *
+   */
   public function removeNodeAtPath(FormStateInterface $formState, string $stateKey, array $nodePath): void {
     $treeState = (array) $formState->get($stateKey);
     $index = array_pop($nodePath);
-    $siblings = (array) (NestedArray::getValue($treeState, $nodePath) ?? []);
+    $siblings = (array) ($this->readNestedValue($treeState, $nodePath) ?? []);
 
     if ($index !== NULL && isset($siblings[$index]['entity']) && !$siblings[$index]['entity']->isNew()) {
       $treeState['deleted'][] = $siblings[$index]['entity'];
     }
 
     unset($siblings[$index]);
-    NestedArray::setValue($treeState, $nodePath, array_values($siblings));
+    $this->writeNestedValue($treeState, $nodePath, array_values($siblings));
     $formState->set($stateKey, $treeState);
     $formState->setRebuild();
   }
 
+  /**
+   * @param array<string|int, mixed> $source
+   * @param array<int, string|int> $parents
+   */
+  private function readNestedValue(array $source, array $parents): mixed {
+    $current = $source;
+    foreach ($parents as $key) {
+      if (!is_array($current) || !array_key_exists($key, $current)) {
+        return NULL;
+      }
+      $current = $current[$key];
+    }
+    return $current;
+  }
+
+  /**
+   * @param array<string|int, mixed> $target
+   * @param array<int, string|int> $parents
+   */
+  private function writeNestedValue(array &$target, array $parents, mixed $value): void {
+    $current = &$target;
+    foreach ($parents as $key) {
+      if (!isset($current[$key]) || !is_array($current[$key])) {
+        $current[$key] = [];
+      }
+      $current = &$current[$key];
+    }
+    $current = $value;
+  }
+
+  /**
+   *
+   */
   private function createStubEntity(string $entityTypeId, string $bundleId, string $subgroupName, int $level): CombiGrpItemInterface {
     /** @var \Drupal\combi_grp\Contract\CombiGrpItemInterface $stub */
     $stub = $this->entityTypeManager->getStorage($entityTypeId)->create([
@@ -131,4 +181,3 @@ final readonly class CombiGrpNestedWidgetHandler implements CombiGrpNestedWidget
   }
 
 }
-

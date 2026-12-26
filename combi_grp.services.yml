@@ -72,3 +72,5 @@ services:
   Drupal\combi_grp\ValueObject\CombiGrpWidgetServices: ~
 
   Drupal\combi_grp\Service\CombiGrpBundlePermissionEvaluator: ~
+
+  Drupal\combi_grp\Service\CombiGrpTokenFieldEvaluator: ~

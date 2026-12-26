@@ -12,6 +12,9 @@ use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 
+/**
+ *
+ */
 final readonly class CombiGrpRollupExtractor implements CombiGrpRollupExtractorInterface {
 
   private const array SKIP_BASE_FIELDS = [
@@ -39,13 +42,16 @@ final readonly class CombiGrpRollupExtractor implements CombiGrpRollupExtractorI
     'weight',
   ];
 
+  /**
+   *
+   */
   public function extractBranchText(CombiGrpItemInterface $root, ?CombiGrpRollupOptions $options = NULL): array {
     $options ??= new CombiGrpRollupOptions();
     $items = [$root, ...$root->getDescendants($options->maxDepth)];
     $chunks = [];
 
     foreach ($items as $item) {
-      if (!$options->includeUnpublished && $item instanceof EntityPublishedInterface && !$item->isPublished()) {
+      if (!$options->includesUnpublished() && $item instanceof EntityPublishedInterface && !$item->isPublished()) {
         continue;
       }
 
@@ -59,12 +65,18 @@ final readonly class CombiGrpRollupExtractor implements CombiGrpRollupExtractorI
     return $chunks;
   }
 
+  /**
+   *
+   */
   public function flattenBranchText(CombiGrpItemInterface $root, ?CombiGrpRollupOptions $options = NULL): string {
     $options ??= new CombiGrpRollupOptions();
     $chunks = $this->extractBranchText($root, $options);
     return implode($options->separator, $chunks);
   }
 
+  /**
+   *
+   */
   public function flattenHostEntityText(FieldableEntityInterface $host, ?CombiGrpRollupOptions $options = NULL): string {
     $options ??= new CombiGrpRollupOptions();
     $chunks = [];

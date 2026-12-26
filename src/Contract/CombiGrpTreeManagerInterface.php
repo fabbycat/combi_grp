@@ -72,4 +72,9 @@ interface CombiGrpTreeManagerInterface {
    */
   public function hasDescendants(CombiGrpItemInterface $item): bool;
 
+  /**
+   * Returns the outermost root item for a given item (or the item itself if already at root).
+   */
+  public function getRoot(CombiGrpItemInterface $item): CombiGrpItemInterface;
+
 }

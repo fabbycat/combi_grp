@@ -94,7 +94,7 @@ final readonly class CombiGrpTypeBundleManager implements CombiGrpTypeBundleMana
       'entity_type' => 'combi_grp',
       'bundle' => $bundleId,
       'label' => $label,
-      'required' => $options->required,
+      'required' => $options->isRequired(),
       'settings' => $options->fieldSettings,
       'third_party_settings' => [
         'combi_grp_type' => [

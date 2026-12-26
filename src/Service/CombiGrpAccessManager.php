@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+declare(strict_types=1);
+
 namespace Drupal\combi_grp\Service;
 
 use Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface;
