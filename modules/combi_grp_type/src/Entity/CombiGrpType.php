@@ -70,7 +70,14 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
   public function getLevels(): array {
     $definitions = [];
     foreach ($this->levels as $key => $raw) {
-      $def = CombiGrpTypeLevelDefinition::fromArray($raw);
+      $def = new CombiGrpTypeLevelDefinition(
+        level: (int) ($raw['level'] ?? 0),
+        label: (string) ($raw['label'] ?? ''),
+        machineName: (string) ($raw['machine_name'] ?? ''),
+        parentLevel: (int) ($raw['parent_level'] ?? 0),
+        parentMachineName: (string) ($raw['parent_machine_name'] ?? ''),
+        cardinality: (int) ($raw['cardinality'] ?? -1),
+      );
       $mapKey = $def->machineName !== '' ? $def->machineName : (string) $key;
       $definitions[$mapKey] = $def;
     }
@@ -109,8 +116,9 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
     if ($levels === []) {
       return 0;
     }
-    $depths = array_map(static fn(CombiGrpTypeLevelDefinition $d): int => $d->level, $levels);
+    $depths = array_map(static fn(CombiGrpTypeLevelDefinition $definition): int => $definition->level, $levels);
     return max($depths);
+
   }
 
   /**

@@ -11,18 +11,28 @@ use Drupal\Core\Plugin\Discovery\ContainerDeriverInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ *
+ */
 final class CombiGrpTypeFieldDeriver extends DeriverBase implements ContainerDeriverInterface {
 
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {}
 
+  /**
+   *
+   */
   public static function create(ContainerInterface $container, $base_plugin_id): static {
+    assert(is_string($base_plugin_id));
     return new static(
-      $container->get(EntityTypeManagerInterface::class),
+    $container->get(EntityTypeManagerInterface::class),
     );
   }
 
+  /**
+   *
+   */
   public function getDerivativeDefinitions($base_plugin_definition): array {
     $this->derivatives = [];
     $bundles = $this->entityTypeManager->getStorage('combi_grp_type')->loadMultiple();

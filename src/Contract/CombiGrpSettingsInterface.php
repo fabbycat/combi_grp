@@ -101,7 +101,7 @@ interface CombiGrpSettingsInterface {
   /**
    * Returns policy configuration for a specific field type category.
    *
-   * @return array{allow_all: bool, field_types: string[]}
+   * @return array{allow_on_install: bool, field_types: string[]}
    */
   public function getFieldCategoryPolicy(string $categoryId): array;
 

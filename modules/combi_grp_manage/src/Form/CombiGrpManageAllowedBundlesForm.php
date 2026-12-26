@@ -20,14 +20,20 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
 
+  protected EntityTypeManagerInterface $entityTypeManager;
+
+  protected EntityTypeBundleInfoInterface $bundleInfo;
+
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typedConfigManager,
     CombiGrpSettingsInterface $combiGrpSettings,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly EntityTypeBundleInfoInterface $bundleInfo,
+    EntityTypeManagerInterface $entityTypeManager,
+    EntityTypeBundleInfoInterface $bundleInfo,
   ) {
     parent::__construct($config_factory, $typedConfigManager, $combiGrpSettings);
+    $this->entityTypeManager = $entityTypeManager;
+    $this->bundleInfo = $bundleInfo;
   }
 
   /**
@@ -72,10 +78,12 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
 
     $allBundles = $this->bundleInfo->getAllBundleInfo();
     foreach ($this->getFieldableContentTypes() as $entityTypeId => $label) {
-      $group = $this->buildEntityTypeGroup($entityTypeId, $label, $allBundles[$entityTypeId] ?? []);
-      if ($group !== []) {
-        $form['entity_types'][$entityTypeId] = $group;
-      }
+      $form['entity_types'][$entityTypeId] = $this->buildEntityTypeGroup(
+        $entityTypeId,
+        $label,
+        $allBundles[$entityTypeId] ?? [],
+        $form_state,
+      );
     }
 
     return parent::buildForm($form, $form_state);
@@ -125,27 +133,39 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
   /**
    * @param array<string, array<string, mixed>> $bundleList
    */
-  private function buildEntityTypeGroup(string $entityTypeId, string $label, array $bundleList): array {
+  private function buildEntityTypeGroup(string $entityTypeId, string $label, array $bundleList, FormStateInterface $formState): array {
     $options = [];
     foreach ($bundleList as $bundleId => $info) {
       $options[(string) $bundleId] = (string) ($info['label'] ?? $bundleId);
     }
-    if ($options === []) {
-      return [];
-    }
 
     $policy = $this->combiGrpSettings->getHostEntityPolicy($entityTypeId);
-    $isOpen = $policy['allow_all'] || $policy['allow_on_install'] || $policy['allow_on_create'] || $policy['bundles'] !== [];
-    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $isOpen);
+    $wrapperId = 'combi-grp-entity-type-' . strtr($entityTypeId, '_', '-');
+    $groupParents = ['entity_types', $entityTypeId];
+    $checkboxParents = ['entity_types', $entityTypeId, 'bundles'];
+    $selected = $this->resolveBulkCheckboxSelection($formState, $checkboxParents, $options, $policy['bundles']);
+
+    $isOpen = $policy['allow_all'] || $policy['allow_on_install'] || $policy['allow_on_create'] || $selected !== [];
+    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $isOpen, TRUE);
+    $group['#prefix'] = '<div id="' . $wrapperId . '">';
+    $group['#suffix'] = '</div>';
     $group += $this->buildPolicyElements($entityTypeId, $policy);
 
-    $group['bundles'] = [
-      '#type' => 'checkboxes',
-      '#title' => new TranslatableMarkup('Allowed @label bundles', ['@label' => strtolower($label)]),
-      '#options' => $options,
-      '#default_value' => array_values(array_intersect($policy['bundles'], array_keys($options))),
-    ];
+    $group['bundles'] = $options !== []
+      ? [
+        '#type' => 'checkboxes',
+        '#title' => new TranslatableMarkup('Allowed @label bundles', ['@label' => strtolower($label)]),
+        '#options' => $options,
+        '#default_value' => $selected,
+      ]
+      : [
+        '#type' => 'item',
+        '#title' => new TranslatableMarkup('Allowed @label bundles', ['@label' => strtolower($label)]),
+        '#markup' => '<em>' . new TranslatableMarkup('No bundles exist yet for this entity type.') . '</em>',
+      ];
 
+    $optionKeys = array_map('strval', array_keys($options));
+    $group['bulk_actions'] = $this->buildBulkCheckboxActions($entityTypeId, $groupParents, $checkboxParents, $optionKeys, $wrapperId);
     return $group;
   }
 
@@ -158,7 +178,7 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
     return [
       'allow_all' => [
         '#type' => 'checkbox',
-        '#title' => new TranslatableMarkup('Allow all bundles'),
+        '#title' => new TranslatableMarkup('Allow all new bundles'),
         '#description' => new TranslatableMarkup('Automatically allow bundles created when modules or configurations are installed, as well as newly created bundles.'),
         '#default_value' => $policy['allow_all'],
       ],

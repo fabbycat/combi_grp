@@ -4,42 +4,54 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp_type\Service;
 
+use Drupal\combi_grp\ValueObject\CombiGrpFieldAttachmentOptions;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeBundleManagerInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeInterface;
-use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
 use Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\field\Entity\FieldConfig;
-use Drupal\field\Entity\FieldStorageConfig;
-use Drupal\field\FieldConfigInterface;
+use Drupal\Core\Field\FieldConfigInterface;
+use Drupal\field\FieldStorageConfigInterface;
 
 /**
- *
+ * @SuppressWarnings(PHPMD.CamelCaseNamespace)
  */
 final readonly class CombiGrpTypeBundleManager implements CombiGrpTypeBundleManagerInterface {
 
   public function __construct(
     private EntityTypeManagerInterface $entityTypeManager,
-    private CombiGrpTypeLevelResolverInterface $levelResolver,
   ) {}
 
   /**
    *
    */
-  public function createBundle(string $id, string $label, array $levels = [], string $description = ''): CombiGrpTypeInterface {
+  public function ensureBundle(
+    string $bundleId,
+    string $label,
+    array $levels = [],
+    string $description = '',
+  ): CombiGrpTypeInterface {
     $storage = $this->entityTypeManager->getStorage('combi_grp_type');
+    $existing = $storage->load($bundleId);
+    if ($existing instanceof CombiGrpTypeInterface) {
+      return $existing;
+    }
 
-    if ($levels === []) {
-      $levels = [new CombiGrpTypeLevelDefinition(level: 1, label: 'Level 1')];
+    $normalizedLevels = [
+      new CombiGrpTypeLevelDefinition(0, $label, 'root'),
+    ];
+    foreach ($levels as $level) {
+      $normalizedLevels[] = $level instanceof CombiGrpTypeLevelDefinition
+        ? $level
+        : CombiGrpTypeLevelDefinition::fromArray((array) $level);
     }
 
     /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeInterface $bundle */
     $bundle = $storage->create([
-      'id' => $id,
+      'id' => $bundleId,
       'label' => $label,
       'description' => $description,
+      'levels' => array_map(static fn(CombiGrpTypeLevelDefinition $def): array => $def->toArray(), $normalizedLevels),
     ]);
-    $bundle->setLevels($levels);
     $bundle->save();
 
     return $bundle;
@@ -49,47 +61,62 @@ final readonly class CombiGrpTypeBundleManager implements CombiGrpTypeBundleMana
    *
    */
   public function attachFieldToBundle(
-    string $bundle,
+    string $bundleId,
     string $fieldName,
     string $fieldType,
-    string $label,
-    array $levels,
-    array $storageSettings = [],
-    array $fieldSettings = [],
-    int $cardinality = 1,
-    bool $required = FALSE,
+    ?CombiGrpFieldAttachmentOptions $options = NULL,
   ): FieldConfigInterface {
-    $fieldStorage = FieldStorageConfig::loadByName('combi_grp', $fieldName);
-    if ($fieldStorage === NULL) {
-      $fieldStorage = FieldStorageConfig::create([
-        'field_name' => $fieldName,
-        'entity_type' => 'combi_grp',
-        'type' => $fieldType,
-        'cardinality' => $cardinality,
-        'settings' => $storageSettings,
-      ]);
-      $fieldStorage->save();
+    $options ??= new CombiGrpFieldAttachmentOptions();
+    $label = $options->label !== '' ? $options->label : $fieldName;
+
+    $this->ensureFieldStorage($fieldName, $fieldType, $options->cardinality, $options->storageSettings);
+
+    $storage = $this->entityTypeManager->getStorage('field_config');
+    $existing = $storage->load('combi_grp.' . $bundleId . '.' . $fieldName);
+    if ($existing instanceof FieldConfigInterface) {
+      return $existing;
     }
 
-    $fieldConfig = FieldConfig::loadByName('combi_grp', $bundle, $fieldName);
-    if ($fieldConfig === NULL) {
-      $fieldConfig = FieldConfig::create([
-        'field_storage' => $fieldStorage,
-        'bundle' => $bundle,
-        'label' => $label,
-        'required' => $required,
-        'settings' => $fieldSettings,
-      ]);
-    }
-    else {
-      $fieldConfig->setLabel($label);
-      $fieldConfig->setRequired($required);
-      $fieldConfig->setSettings($fieldSettings);
-    }
-
-    $this->levelResolver->assignFieldToLevels($fieldConfig, $levels);
+    /** @var \Drupal\Core\Field\FieldConfigInterface $fieldConfig */
+    $fieldConfig = $storage->create([
+      'field_name' => $fieldName,
+      'entity_type' => 'combi_grp',
+      'bundle' => $bundleId,
+      'label' => $label,
+      'required' => $options->required,
+      'settings' => $options->fieldSettings,
+      'third_party_settings' => [
+        'combi_grp_type' => [
+          'subgroups' => $options->subgroups !== [] ? $options->subgroups : ['root'],
+        ],
+      ],
+    ]);
+    $fieldConfig->save();
 
     return $fieldConfig;
+  }
+
+  /**
+   *
+   */
+  private function ensureFieldStorage(
+    string $fieldName,
+    string $fieldType,
+    int $cardinality,
+    array $storageSettings,
+  ): void {
+    $storage = $this->entityTypeManager->getStorage('field_storage_config');
+    if ($storage->load('combi_grp.' . $fieldName) instanceof FieldStorageConfigInterface) {
+      return;
+    }
+
+    $storage->create([
+      'field_name' => $fieldName,
+      'entity_type' => 'combi_grp',
+      'type' => $fieldType,
+      'cardinality' => $cardinality,
+      'settings' => $storageSettings,
+    ])->save();
   }
 
 }

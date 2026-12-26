@@ -19,14 +19,20 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
 
+  protected FieldTypePluginManagerInterface $fieldTypeManager;
+
+  protected FieldTypeCategoryManagerInterface $categoryManager;
+
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typedConfigManager,
     CombiGrpSettingsInterface $combiGrpSettings,
-    private readonly FieldTypePluginManagerInterface $fieldTypeManager,
-    private readonly FieldTypeCategoryManagerInterface $categoryManager,
+    FieldTypePluginManagerInterface $fieldTypeManager,
+    FieldTypeCategoryManagerInterface $categoryManager,
   ) {
     parent::__construct($config_factory, $typedConfigManager, $combiGrpSettings);
+    $this->fieldTypeManager = $fieldTypeManager;
+    $this->categoryManager = $categoryManager;
   }
 
   /**
@@ -70,7 +76,7 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
     ];
 
     foreach ($this->getGroupedFieldTypes() as $categoryId => $groupData) {
-      $form['categories'][$categoryId] = $this->buildCategoryGroup($categoryId, $groupData['label'], $groupData['options']);
+      $form['categories'][$categoryId] = $this->buildCategoryGroup($categoryId, $groupData['label'], $groupData['options'], $form_state);
     }
 
     return parent::buildForm($form, $form_state);
@@ -90,7 +96,7 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
       $fieldTypes = array_values(array_map('strval', array_filter((array) ($values['field_types'] ?? []))));
 
       $policies[$catId] = [
-        'allow_all' => !empty($values['allow_all']),
+        'allow_on_install' => !empty($values['allow_on_install']),
         'field_types' => $fieldTypes,
       ];
     }
@@ -133,25 +139,33 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
   /**
    *
    */
-  private function buildCategoryGroup(string $categoryId, string $label, array $options): array {
+  private function buildCategoryGroup(string $categoryId, string $label, array $options, FormStateInterface $formState): array {
     $policy = $this->combiGrpSettings->getFieldCategoryPolicy($categoryId);
-    $isOpen = $policy['allow_all'] || $policy['field_types'] !== [];
-    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $isOpen);
+    $wrapperId = 'combi-grp-category-' . strtr($categoryId, '_', '-');
+    $groupParents = ['categories', $categoryId];
+    $checkboxParents = ['categories', $categoryId, 'field_types'];
+    $selected = $this->resolveBulkCheckboxSelection($formState, $checkboxParents, $options, $policy['field_types']);
 
-    $group['allow_all'] = [
+    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $policy['allow_on_install'] || $selected !== [], TRUE);
+    $group['#prefix'] = '<div id="' . $wrapperId . '">';
+    $group['#suffix'] = '</div>';
+
+    $group['allow_on_install'] = [
       '#type' => 'checkbox',
-      '#title' => new TranslatableMarkup('Allow all field types'),
-      '#description' => new TranslatableMarkup('Automatically allow field types provided by newly installed modules.'),
-      '#default_value' => $policy['allow_all'],
+      '#title' => new TranslatableMarkup('Allow fields on install'),
+      '#description' => new TranslatableMarkup('Automatically allow any field types provided by newly installed modules.'),
+      '#default_value' => $policy['allow_on_install'],
     ];
 
     $group['field_types'] = [
       '#type' => 'checkboxes',
       '#title' => new TranslatableMarkup('Allowed @label field types', ['@label' => strtolower($label)]),
       '#options' => $options,
-      '#default_value' => array_values(array_intersect($policy['field_types'], array_keys($options))),
+      '#default_value' => $selected,
     ];
 
+    $optionKeys = array_map('strval', array_keys($options));
+    $group['bulk_actions'] = $this->buildBulkCheckboxActions($categoryId, $groupParents, $checkboxParents, $optionKeys, $wrapperId);
     return $group;
   }
 

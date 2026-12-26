@@ -48,9 +48,10 @@ final readonly class CombiGrpFieldPolicyHooks {
         continue;
       }
 
-      if ($this->settings->getFieldCategoryPolicy($category)['allow_all'] && $this->appendFieldType($policies, $category, $typeId)) {
+      if ($this->settings->getFieldCategoryPolicy($category)['allow_on_install'] && $this->appendFieldType($policies, $category, $typeId)) {
         $changed = TRUE;
       }
+
     }
 
     if ($changed) {

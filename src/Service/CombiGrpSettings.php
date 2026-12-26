@@ -179,7 +179,7 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
     $policy = is_array($policies) ? ($policies[$categoryId] ?? []) : [];
 
     return [
-      'allow_all' => (bool) ($policy['allow_all'] ?? FALSE),
+      'allow_on_install' => (bool) ($policy['allow_on_install'] ?? FALSE),
       'field_types' => is_array($policy['field_types'] ?? NULL) ? array_values($policy['field_types']) : [],
     ];
   }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\combi_grp\Form;
 
 use Drupal\combi_grp\Contract\CombiGrpSettingsInterface;
+use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
@@ -107,6 +108,93 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
         $defaultHeight,
       ),
     ];
+  }
+
+  /**
+   * Resolves current checked keys from either AJAX user input or saved defaults.
+   *
+   * @param string[] $checkboxParents
+   * @param array<string, mixed> $options
+   * @param string[] $savedDefaults
+   *
+   * @return string[]
+   */
+  protected function resolveBulkCheckboxSelection(
+    FormStateInterface $formState,
+    array $checkboxParents,
+    array $options,
+    array $savedDefaults,
+  ): array {
+    $userInput = NestedArray::getValue($formState->getUserInput(), $checkboxParents);
+    if (is_array($userInput)) {
+      return array_values(array_map('strval', array_filter($userInput)));
+    }
+
+    return array_values(array_intersect($savedDefaults, array_map('strval', array_keys($options))));
+  }
+
+  /**
+   *
+   */
+  protected function buildBulkCheckboxActions(
+    string $uniqueSuffix,
+    array $groupParents,
+    array $checkboxParents,
+    array $optionKeys,
+    string $wrapperId,
+    bool $disabled = FALSE,
+  ): array {
+    $base = [
+      '#type' => 'submit',
+      '#submit' => [[static::class, 'bulkCheckboxToggleSubmit']],
+      '#limit_validation_errors' => [],
+      '#disabled' => $disabled || $optionKeys === [],
+      '#combi_group_parents' => $groupParents,
+      '#combi_checkbox_parents' => $checkboxParents,
+      '#combi_option_keys' => $optionKeys,
+      '#ajax' => ['callback' => [static::class, 'ajaxRefreshBulkWrapper'], 'wrapper' => $wrapperId],
+    ];
+
+    return [
+      '#type' => 'actions',
+      'select_all' => $base + [
+        '#name' => 'select_all_' . $uniqueSuffix,
+        '#value' => new TranslatableMarkup('Select All'),
+        '#combi_select_all' => TRUE,
+      ],
+      'deselect_all' => $base + [
+        '#name' => 'deselect_all_' . $uniqueSuffix,
+        '#value' => new TranslatableMarkup('Deselect All'),
+        '#combi_select_all' => FALSE,
+      ],
+    ];
+  }
+
+  /**
+   *
+   */
+  public static function bulkCheckboxToggleSubmit(array &$form, FormStateInterface $form_state): void {
+    $trigger = $form_state->getTriggeringElement();
+    $checkboxParents = (array) ($trigger['#combi_checkbox_parents'] ?? []);
+    $optionKeys = (array) ($trigger['#combi_option_keys'] ?? []);
+    if ($checkboxParents === [] || $form === []) {
+      return;
+    }
+
+    $selected = !empty($trigger['#combi_select_all']) ? array_combine($optionKeys, $optionKeys) : [];
+    $userInput = $form_state->getUserInput();
+    NestedArray::setValue($userInput, $checkboxParents, $selected);
+    $form_state->setUserInput($userInput);
+    $form_state->setRebuild();
+  }
+
+  /**
+   *
+   */
+  public static function ajaxRefreshBulkWrapper(array &$form, FormStateInterface $form_state): array {
+    $trigger = $form_state->getTriggeringElement();
+    $groupParents = (array) ($trigger['#combi_group_parents'] ?? []);
+    return $groupParents !== [] ? (NestedArray::getValue($form, $groupParents) ?? $form) : $form;
   }
 
   /**

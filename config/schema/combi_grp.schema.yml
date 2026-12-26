@@ -66,17 +66,18 @@ combi_grp.settings:
               label: "Bundle ID"
     field_type_policies:
       type: sequence
-      label: "Field category policies for Combi Groups"
+      label: 'Field category policies for Combi Groups'
       sequence:
         type: mapping
-        label: "Field category policy"
+        label: 'Field category policy'
         mapping:
-          allow_all:
+          allow_on_install:
             type: boolean
-            label: "Allow all field types (on install)"
+            label: 'Allow fields on install'
           field_types:
             type: sequence
-            label: "Active field type plugin IDs"
+            label: 'Active field type plugin IDs'
             sequence:
               type: string
-              label: "Field type plugin ID"
+              label: 'Field type plugin ID'
+

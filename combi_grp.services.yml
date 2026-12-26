@@ -57,3 +57,13 @@ services:
 
   Drupal\combi_grp\Hook\CombiGrpBundlePolicyHooks: ~
   Drupal\combi_grp\Hook\CombiGrpFieldPolicyHooks: ~
+
+  Drupal\combi_grp\Service\CombiGrpDisplayRenderer: ~
+  Drupal\combi_grp\Contract\CombiGrpDisplayRendererInterface: '@Drupal\combi_grp\Service\CombiGrpDisplayRenderer'
+  combi_grp.display_renderer:
+    alias: Drupal\combi_grp\Contract\CombiGrpDisplayRendererInterface
+
+  Drupal\combi_grp\Service\CombiGrpNestedWidgetHandler: ~
+  Drupal\combi_grp\Contract\CombiGrpNestedWidgetHandlerInterface: '@Drupal\combi_grp\Service\CombiGrpNestedWidgetHandler'
+  combi_grp.nested_widget_handler:
+    alias: Drupal\combi_grp\Contract\CombiGrpNestedWidgetHandlerInterface
