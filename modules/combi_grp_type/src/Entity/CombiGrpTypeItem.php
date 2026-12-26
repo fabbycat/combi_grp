@@ -168,4 +168,18 @@ final class CombiGrpTypeItem extends EditorialContentEntityBase implements Combi
     return $this;
   }
 
+  /**
+   *
+   */
+  public function getSiblings(): array {
+    return $this->treeManager()->getSiblings($this);
+  }
+
+  /**
+   *
+   */
+  public function getAllSiblings(): array {
+    return $this->treeManager()->getAllSiblings($this);
+  }
+
 }

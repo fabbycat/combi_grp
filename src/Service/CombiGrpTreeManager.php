@@ -4,58 +4,43 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\Service;
 
-use Drupal\combi_grp\Install\Schema;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
-use Drupal\Core\Entity\RevisionableStorageInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\EntityRepositoryInterface;
-use Drupal\Core\Database\Connection;
-use Drupal\combi_grp\Event\CombiGrpItemSyncedEvent;
-use Drupal\combi_grp\Event\CombiGrpItemRemovedEvent;
-use Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface;
 use Drupal\combi_grp\Contract\CombiGrpItemInterface;
-use Drupal\combi_grp\CombiGrpTreeEvents;
+use Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface;
+use Drupal\combi_grp\Install\Schema;
+use Drupal\combi_grp\ValueObject\CombiGrpTreeCoordinate;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\RevisionableStorageInterface;
 
 /**
- * Add this property to CombiGrpTreeManager (note: remove `readonly` from the class
- *declaration so `$tableChecked` can be cached in memory per request):
+ * @SuppressWarnings(PHPMD.CamelCaseNamespace)
  */
 final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
 
-  private bool $tableChecked = FALSE;
+  private const TABLE = 'combi_grp_tree';
+
+  private bool $tableVerified = FALSE;
 
   public function __construct(
     private readonly Connection $database,
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly EntityRepositoryInterface $entityRepository,
-    private readonly EventDispatcherInterface $eventDispatcher,
   ) {}
 
   /**
    *
    */
   public function ensureTableExists(): void {
-    if ($this->tableChecked) {
+    if ($this->tableVerified) {
       return;
     }
 
-    $schema = $this->database->schema();
-    if (!$schema->tableExists('combi_grp_tree')) {
-      $schema->createTable('combi_grp_tree', (new Schema())->schema()['combi_grp_tree']);
+    $schemaApi = $this->database->schema();
+    if (!$schemaApi->tableExists(self::TABLE)) {
+      $definition = (new Schema())->buildSchema()[self::TABLE];
+      $schemaApi->createTable(self::TABLE, $definition);
     }
 
-    $this->tableChecked = TRUE;
-  }
-
-  /**
-   *
-   */
-  public function dropTable(): void {
-    $schema = $this->database->schema();
-    if ($schema->tableExists('combi_grp_tree')) {
-      $schema->dropTable('combi_grp_tree');
-    }
-    $this->tableChecked = FALSE;
+    $this->tableVerified = TRUE;
   }
 
   /**
@@ -64,125 +49,57 @@ final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
   public function syncItem(CombiGrpItemInterface $item): void {
     $this->ensureTableExists();
     $coord = $item->getTreeCoordinate();
-
-    $this->database->delete('combi_grp_tree')
-      ->condition('entity_type_id', $coord->entityTypeId)
-      ->condition('descendant_vid', $coord->revisionId)
-      ->execute();
-
-    $insert = $this->database->insert('combi_grp_tree')
-      ->fields([
-        'entity_type_id',
-        'ancestor_id',
-        'ancestor_vid',
-        'descendant_id',
-        'descendant_vid',
-        'depth',
-        'host_type',
-        'host_id',
-        'host_field_name',
-      ]);
-
-    $insert->values([
-      'entity_type_id' => $coord->entityTypeId,
-      'ancestor_id' => $coord->entityId,
-      'ancestor_vid' => $coord->revisionId,
-      'descendant_id' => $coord->entityId,
-      'descendant_vid' => $coord->revisionId,
-      'depth' => 0,
-      'host_type' => $coord->hostType,
-      'host_id' => $coord->hostId,
-      'host_field_name' => $coord->hostFieldName,
-    ]);
-
-    if ($coord->parentRevisionId !== NULL) {
-      $ancestors = $this->database->select('combi_grp_tree', 't')
-        ->fields('t', ['ancestor_id', 'ancestor_vid', 'depth'])
-        ->condition('entity_type_id', $coord->entityTypeId)
-        ->condition('descendant_vid', $coord->parentRevisionId)
-        ->execute()
-        ->fetchAll();
-
-      foreach ($ancestors as $row) {
-        $insert->values([
-          'entity_type_id' => $coord->entityTypeId,
-          'ancestor_id' => (int) $row->ancestor_id,
-          'ancestor_vid' => (int) $row->ancestor_vid,
-          'descendant_id' => $coord->entityId,
-          'descendant_vid' => $coord->revisionId,
-          'depth' => ((int) $row->depth) + 1,
-          'host_type' => $coord->hostType,
-          'host_id' => $coord->hostId,
-          'host_field_name' => $coord->hostFieldName,
-        ]);
-      }
-    }
-
-    $insert->execute();
-    $this->eventDispatcher->dispatch(new CombiGrpItemSyncedEvent($item), CombiGrpTreeEvents::ITEM_SYNCED);
-  }
-
-  /**
-   *
-   */
-  public function removeItem(CombiGrpItemInterface $item): void {
-    $this->ensureTableExists();
-    $coord = $item->getTreeCoordinate();
-
-    $or = $this->database->condition('OR')
-      ->condition('ancestor_vid', $coord->revisionId)
-      ->condition('descendant_vid', $coord->revisionId);
-
-    $this->database->delete('combi_grp_tree')
-      ->condition('entity_type_id', $coord->entityTypeId)
-      ->condition($or)
-      ->execute();
-
-    $this->eventDispatcher->dispatch(new CombiGrpItemRemovedEvent($coord), CombiGrpTreeEvents::ITEM_REMOVED);
-  }
-
-  /**
-   *
-   */
-  public function removeHostTree(string $hostType, string $hostId): void {
-    if (!$this->database->schema()->tableExists('combi_grp_tree')) {
+    if ($coord->entityId === NULL || $coord->revisionId === NULL) {
       return;
     }
 
-    $this->database->delete('combi_grp_tree')
-      ->condition('host_type', $hostType)
-      ->condition('host_id', $hostId)
+    $this->deleteByRevision($coord->entityTypeId, $coord->revisionId);
+    $this->insertClosureRow(
+      $coord->entityTypeId,
+      $coord->entityId,
+      $coord->revisionId,
+      $coord->entityId,
+      $coord->revisionId,
+      0,
+      $coord->weight,
+    );
+
+    $this->rebuildClosureRows($item, $coord);
+  }
+
+  /**
+   *
+   */
+  public function deleteItem(CombiGrpItemInterface $item): void {
+    $this->ensureTableExists();
+    $coord = $item->getTreeCoordinate();
+    if ($coord->revisionId === NULL) {
+      return;
+    }
+
+    $revisionCondition = $this->database->condition('OR')
+      ->condition('ancestor_vid', $coord->revisionId)
+      ->condition('descendant_vid', $coord->revisionId);
+
+    $this->database->delete(self::TABLE)
+      ->condition('entity_type', $coord->entityTypeId)
+      ->condition($revisionCondition)
       ->execute();
   }
 
   /**
    *
    */
-  public function getAncestors(CombiGrpItemInterface $item): array {
+  public function deleteEntityAllRevisions(string $entityTypeId, int $entityId): void {
     $this->ensureTableExists();
-    $vids = $this->database->select('combi_grp_tree', 't')
-      ->fields('t', ['ancestor_vid'])
-      ->condition('entity_type_id', $item->getEntityTypeId())
-      ->condition('descendant_vid', $item->getTreeRevisionId())
-      ->condition('depth', 0, '>')
-      ->orderBy('depth', 'DESC')
-      ->execute()
-      ->fetchCol();
+    $entityCondition = $this->database->condition('OR')
+      ->condition('ancestor_id', $entityId)
+      ->condition('descendant_id', $entityId);
 
-    return $this->loadOrderedRevisions($item->getEntityTypeId(), array_map('intval', $vids), $item->language()->getId());
-  }
-
-  /**
-   *
-   */
-  public function getParent(CombiGrpItemInterface $item): ?CombiGrpItemInterface {
-    $parentVid = $item->getParentRevisionId();
-    if ($parentVid === NULL) {
-      return NULL;
-    }
-
-    $items = $this->loadOrderedRevisions($item->getEntityTypeId(), [$parentVid], $item->language()->getId());
-    return $items[0] ?? NULL;
+    $this->database->delete(self::TABLE)
+      ->condition('entity_type', $entityTypeId)
+      ->condition($entityCondition)
+      ->execute();
   }
 
   /**
@@ -190,62 +107,31 @@ final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
    */
   public function getChildren(CombiGrpItemInterface $item): array {
     $this->ensureTableExists();
-    $vids = $this->database->select('combi_grp_tree', 't')
+    $coord = $item->getTreeCoordinate();
+    if ($coord->revisionId === NULL) {
+      return [];
+    }
+
+    $vids = $this->database->select(self::TABLE, 't')
       ->fields('t', ['descendant_vid'])
-      ->condition('entity_type_id', $item->getEntityTypeId())
-      ->condition('ancestor_vid', $item->getTreeRevisionId())
+      ->condition('entity_type', $coord->entityTypeId)
+      ->condition('ancestor_vid', $coord->revisionId)
       ->condition('depth', 1)
+      ->orderBy('weight')
       ->execute()
       ->fetchCol();
 
+    if ($vids === []) {
+      return [];
+    }
+
     $children = $this->loadOrderedRevisions($item->getEntityTypeId(), array_map('intval', $vids), $item->language()->getId());
-    usort($children, static fn(CombiGrpItemInterface $a, CombiGrpItemInterface $b): int => $a->getWeight() <=> $b->getWeight());
+    usort(
+      $children,
+      static fn(CombiGrpItemInterface $first, CombiGrpItemInterface $second): int => $first->getWeight() <=> $second->getWeight(),
+    );
 
     return $children;
-  }
-
-  /**
-   *
-   */
-  public function getSiblings(CombiGrpItemInterface $item, bool $includeSelf = FALSE): array {
-    $this->ensureTableExists();
-    $parentVid = $item->getParentRevisionId();
-    $entityTypeId = $item->getEntityTypeId();
-
-    if ($parentVid !== NULL) {
-      $query = $this->database->select('combi_grp_tree', 't')
-        ->fields('t', ['descendant_vid'])
-        ->condition('entity_type_id', $entityTypeId)
-        ->condition('ancestor_vid', $parentVid)
-        ->condition('depth', 1);
-
-      if (!$includeSelf) {
-        $query->condition('descendant_vid', $item->getTreeRevisionId(), '<>');
-      }
-
-      $vids = array_map('intval', $query->execute()->fetchCol());
-      $siblings = $this->loadOrderedRevisions($entityTypeId, $vids, $item->language()->getId());
-    }
-    else {
-      $query = $this->database->select('combi_grp_tree', 't')
-        ->fields('t', ['descendant_vid'])
-        ->condition('entity_type_id', $entityTypeId)
-        ->condition('host_type', $item->getHostType())
-        ->condition('host_id', $item->getHostId())
-        ->condition('host_field_name', $item->getHostFieldName())
-        ->condition('depth', 0);
-
-      $rootVids = array_map('intval', $query->execute()->fetchCol());
-      $candidates = $this->loadOrderedRevisions($entityTypeId, $rootVids, $item->language()->getId());
-      $siblings = array_filter(
-        $candidates,
-        static fn(CombiGrpItemInterface $candidate): bool => $candidate->getParentRevisionId() === NULL
-          && ($includeSelf || $candidate->getTreeRevisionId() !== $item->getTreeRevisionId()),
-      );
-    }
-
-    usort($siblings, static fn(CombiGrpItemInterface $a, CombiGrpItemInterface $b): int => $a->getWeight() <=> $b->getWeight());
-    return array_values($siblings);
   }
 
   /**
@@ -263,30 +149,237 @@ final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
    */
   public function getDescendantRevisionIds(CombiGrpItemInterface $item, ?int $maxDepth = NULL): array {
     $this->ensureTableExists();
-    $vid = $item->getTreeRevisionId();
-    if ($vid === 0) {
+    $coord = $item->getTreeCoordinate();
+    if ($coord->revisionId === NULL) {
       return [];
     }
 
-    $query = $this->database->select('combi_grp_tree', 't')
+    $query = $this->database->select(self::TABLE, 't')
       ->fields('t', ['descendant_vid'])
-      ->condition('entity_type_id', $item->getEntityTypeId())
-      ->condition('ancestor_vid', $vid)
-      ->condition('depth', 0, '>')
-      ->orderBy('depth', 'ASC');
+      ->condition('entity_type', $coord->entityTypeId)
+      ->condition('ancestor_vid', $coord->revisionId)
+      ->condition('depth', 0, '>');
 
     if ($maxDepth !== NULL && $maxDepth > 0) {
       $query->condition('depth', $maxDepth, '<=');
     }
 
-    return array_map('intval', $query->execute()->fetchCol());
+    return array_map('intval', $query->orderBy('depth')->orderBy('weight')->execute()->fetchCol());
+  }
+
+  /**
+   *
+   */
+  public function getAncestors(CombiGrpItemInterface $item): array {
+    $this->ensureTableExists();
+    $coord = $item->getTreeCoordinate();
+    if ($coord->revisionId === NULL) {
+      return [];
+    }
+
+    $vids = $this->database->select(self::TABLE, 't')
+      ->fields('t', ['ancestor_vid'])
+      ->condition('entity_type', $coord->entityTypeId)
+      ->condition('descendant_vid', $coord->revisionId)
+      ->condition('depth', 0, '>')
+      ->orderBy('depth', 'DESC')
+      ->execute()
+      ->fetchCol();
+
+    if ($vids === []) {
+      return [];
+    }
+
+    return $this->loadOrderedRevisions($item->getEntityTypeId(), array_map('intval', $vids), $item->language()->getId());
+  }
+
+  /**
+   *
+   */
+  public function getRoot(CombiGrpItemInterface $item): CombiGrpItemInterface {
+    $ancestors = $this->getAncestors($item);
+    return $ancestors[0] ?? $item;
+  }
+
+  /**
+   *
+   */
+  public function getSiblings(CombiGrpItemInterface $item): array {
+    return array_values(array_filter(
+      $this->getAllSiblings($item),
+      static fn(CombiGrpItemInterface $sibling): bool => $sibling->id() !== $item->id(),
+    ));
+  }
+
+  /**
+   *
+   */
+  public function getAllSiblings(CombiGrpItemInterface $item): array {
+    $parent = $item->getParentItem();
+    if ($parent !== NULL) {
+      return $parent->getChildren();
+    }
+
+    $storage = $this->entityTypeManager->getStorage($item->getEntityTypeId());
+    $ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('host_type', $item->getHostType())
+      ->condition('host_id', $item->getHostId())
+      ->condition('host_field_name', $item->getHostFieldName())
+      ->condition('level', 0)
+      ->sort('weight')
+      ->execute();
+
+    $roots = $ids !== [] ? array_values($storage->loadMultiple($ids)) : [];
+    return array_values(array_filter($roots, static fn(mixed $entity): bool => $entity instanceof CombiGrpItemInterface));
+  }
+
+  /**
+   *
+   */
+  public function removeItem(CombiGrpItemInterface $item): void {
+    $this->deleteItem($item);
+  }
+
+  /**
+   *
+   */
+  public function removeHostTree(string $hostType, string $hostId): void {
+    $this->ensureTableExists();
+    $entityTypeIds = [];
+
+    foreach ($this->entityTypeManager->getDefinitions() as $entityTypeId => $definition) {
+      if ($definition->entityClassImplements(CombiGrpItemInterface::class)) {
+        $entityTypeIds[] = (string) $entityTypeId;
+      }
+    }
+
+    foreach ($entityTypeIds as $entityTypeId) {
+      $storage = $this->entityTypeManager->getStorage($entityTypeId);
+      $ids = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('host_type', $hostType)
+        ->condition('host_id', $hostId)
+        ->execute();
+
+      foreach ($ids as $id) {
+        $this->deleteEntityAllRevisions($entityTypeId, (int) $id);
+      }
+    }
+  }
+
+  /**
+   *
+   */
+  public function getParent(CombiGrpItemInterface $item): ?CombiGrpItemInterface {
+    $ancestors = $this->getAncestors($item);
+    return $ancestors !== [] ? end($ancestors) : NULL;
   }
 
   /**
    *
    */
   public function hasDescendants(CombiGrpItemInterface $item): bool {
-    return $this->getDescendantRevisionIds($item, 1) !== [];
+    $this->ensureTableExists();
+    $coord = $item->getTreeCoordinate();
+    if ($coord->revisionId === NULL) {
+      return FALSE;
+    }
+
+    $count = $this->database->select(self::TABLE, 't')
+      ->condition('entity_type', $coord->entityTypeId)
+      ->condition('ancestor_vid', $coord->revisionId)
+      ->condition('depth', 0, '>')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+
+    return (int) $count > 0;
+  }
+
+  /**
+   *
+   */
+  private function rebuildClosureRows(CombiGrpItemInterface $item, CombiGrpTreeCoordinate $coord): void {
+    $parent = $item->getParentItem();
+    if ($parent === NULL || $coord->entityId === NULL || $coord->revisionId === NULL) {
+      return;
+    }
+
+    $parentCoord = $parent->getTreeCoordinate();
+    if ($parentCoord->entityId === NULL || $parentCoord->revisionId === NULL) {
+      return;
+    }
+
+    $this->insertClosureRow(
+      $coord->entityTypeId,
+      $parentCoord->entityId,
+      $parentCoord->revisionId,
+      $coord->entityId,
+      $coord->revisionId,
+      1,
+      $coord->weight,
+    );
+
+    foreach ($this->getAncestorRows($parentCoord->entityTypeId, $parentCoord->revisionId) as $ancestor) {
+      $this->insertClosureRow(
+        $coord->entityTypeId,
+        (int) $ancestor['ancestor_id'],
+        (int) $ancestor['ancestor_vid'],
+        $coord->entityId,
+        $coord->revisionId,
+        (int) $ancestor['depth'] + 1,
+        $coord->weight,
+      );
+    }
+  }
+
+  /**
+   *
+   */
+  private function deleteByRevision(string $entityTypeId, int $revisionId): void {
+    $this->database->delete(self::TABLE)
+      ->condition('entity_type', $entityTypeId)
+      ->condition('descendant_vid', $revisionId)
+      ->execute();
+  }
+
+  /**
+   *
+   */
+  private function insertClosureRow(
+    string $entityTypeId,
+    int $ancestorId,
+    int $ancestorVid,
+    int $descendantId,
+    int $descendantVid,
+    int $depth,
+    int $weight,
+  ): void {
+    $this->database->insert(self::TABLE)
+      ->fields([
+        'entity_type' => $entityTypeId,
+        'ancestor_id' => $ancestorId,
+        'ancestor_vid' => $ancestorVid,
+        'descendant_id' => $descendantId,
+        'descendant_vid' => $descendantVid,
+        'depth' => $depth,
+        'weight' => $weight,
+      ])
+      ->execute();
+  }
+
+  /**
+   * @return array<int, array<string, mixed>>
+   */
+  private function getAncestorRows(string $entityTypeId, int $descendantVid): array {
+    return $this->database->select(self::TABLE, 't')
+      ->fields('t', ['ancestor_id', 'ancestor_vid', 'depth'])
+      ->condition('entity_type', $entityTypeId)
+      ->condition('descendant_vid', $descendantVid)
+      ->condition('depth', 0, '>')
+      ->execute()
+      ->fetchAll();
   }
 
   /**
@@ -294,29 +387,24 @@ final class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
    * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]
    */
   private function loadOrderedRevisions(string $entityTypeId, array $vids, string $langcode): array {
-    if ($vids === []) {
-      return [];
-    }
-
     $storage = $this->entityTypeManager->getStorage($entityTypeId);
     if (!$storage instanceof RevisionableStorageInterface) {
       return [];
     }
 
-    $revisions = $storage->loadMultipleRevisions($vids);
-    $ordered = [];
-
+    $loaded = [];
     foreach ($vids as $vid) {
-      if (!isset($revisions[$vid])) {
+      $revision = $storage->loadRevision($vid);
+      if (!$revision instanceof CombiGrpItemInterface) {
         continue;
       }
-      $entity = $this->entityRepository->getTranslationFromContext($revisions[$vid], $langcode);
-      if ($entity instanceof CombiGrpItemInterface) {
-        $ordered[] = $entity;
+      if ($revision->hasTranslation($langcode)) {
+        $revision = $revision->getTranslation($langcode);
       }
+      $loaded[] = $revision;
     }
 
-    return $ordered;
+    return $loaded;
   }
 
 }

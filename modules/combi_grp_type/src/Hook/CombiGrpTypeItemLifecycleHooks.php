@@ -8,6 +8,7 @@ use Drupal\combi_grp\Contract\CombiGrpItemInterface;
 use Drupal\combi_grp\Contract\CombiGrpTreeManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Entity\RevisionableStorageInterface;
 
 /**
  * @SuppressWarnings(PHPMD.CamelCaseNamespace)
@@ -19,19 +20,21 @@ final readonly class CombiGrpTypeItemLifecycleHooks {
     private EntityTypeManagerInterface $entityTypeManager,
   ) {}
 
+  /**
+ *
+ */
   #[Hook('combi_grp_predelete')]
   public function onCombiGrpPredelete(CombiGrpItemInterface $entity): void {
-    $vid = $entity->getTreeRevisionId();
-    if ($vid === NULL) {
-      return;
-    }
-
-    $descendantVids = $this->treeManager->getDescendantRevisionIds('combi_grp', $vid);
+    $descendantVids = $this->treeManager->getDescendantRevisionIds($entity);
     if ($descendantVids === []) {
       return;
     }
 
     $storage = $this->entityTypeManager->getStorage('combi_grp');
+    if (!$storage instanceof RevisionableStorageInterface) {
+      return;
+    }
+
     $descendants = [];
     foreach ($descendantVids as $descVid) {
       $descendant = $storage->loadRevision($descVid);

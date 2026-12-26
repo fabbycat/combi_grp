@@ -41,7 +41,7 @@ abstract class CombiGrpFormatterBase extends FormatterBase {
       $configuration['label'],
       $configuration['view_mode'],
       $configuration['third_party_settings'],
-      CombiGrpFormatterServices::fromContainer($container),
+      $container->get(CombiGrpFormatterServices::class),
     );
   }
 

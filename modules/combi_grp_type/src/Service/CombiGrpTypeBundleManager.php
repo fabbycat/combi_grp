@@ -40,9 +40,20 @@ final readonly class CombiGrpTypeBundleManager implements CombiGrpTypeBundleMana
       new CombiGrpTypeLevelDefinition(0, $label, 'root'),
     ];
     foreach ($levels as $level) {
-      $normalizedLevels[] = $level instanceof CombiGrpTypeLevelDefinition
-        ? $level
-        : CombiGrpTypeLevelDefinition::fromArray((array) $level);
+      if ($level instanceof CombiGrpTypeLevelDefinition) {
+        $normalizedLevels[] = $level;
+        continue;
+      }
+
+      $raw = (array) $level;
+      $normalizedLevels[] = new CombiGrpTypeLevelDefinition(
+      level: (int) ($raw['level'] ?? 0),
+      label: (string) ($raw['label'] ?? ''),
+      machineName: (string) ($raw['machine_name'] ?? ''),
+      parentLevel: (int) ($raw['parent_level'] ?? 0),
+      parentMachineName: (string) ($raw['parent_machine_name'] ?? ''),
+      cardinality: (int) ($raw['cardinality'] ?? -1),
+      );
     }
 
     /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeInterface $bundle */

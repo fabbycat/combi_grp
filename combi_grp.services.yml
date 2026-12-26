@@ -67,3 +67,8 @@ services:
   Drupal\combi_grp\Contract\CombiGrpNestedWidgetHandlerInterface: '@Drupal\combi_grp\Service\CombiGrpNestedWidgetHandler'
   combi_grp.nested_widget_handler:
     alias: Drupal\combi_grp\Contract\CombiGrpNestedWidgetHandlerInterface
+
+  Drupal\combi_grp\ValueObject\CombiGrpFormatterServices: ~
+  Drupal\combi_grp\ValueObject\CombiGrpWidgetServices: ~
+
+  Drupal\combi_grp\Service\CombiGrpBundlePermissionEvaluator: ~

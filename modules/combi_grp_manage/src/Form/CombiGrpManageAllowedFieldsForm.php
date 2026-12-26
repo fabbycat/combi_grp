@@ -146,7 +146,12 @@ final class CombiGrpManageAllowedFieldsForm extends CombiGrpSettingsFormBase {
     $checkboxParents = ['categories', $categoryId, 'field_types'];
     $selected = $this->resolveBulkCheckboxSelection($formState, $checkboxParents, $options, $policy['field_types']);
 
-    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $policy['allow_on_install'] || $selected !== [], TRUE);
+    $isOpen = $policy['allow_on_install'] || $selected !== [];
+    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), [
+      '#open' => $isOpen,
+      '#tree' => TRUE,
+    ]);
+
     $group['#prefix'] = '<div id="' . $wrapperId . '">';
     $group['#suffix'] = '</div>';
 

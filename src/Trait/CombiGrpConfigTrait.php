@@ -14,7 +14,7 @@ trait CombiGrpConfigTrait {
   protected ?CombiGrpSettingsInterface $combiGrpSettings = NULL;
 
   /**
-   *
+   * @SuppressWarnings(PHPMD.StaticAccess)
    */
   protected function combiGrpSettings(): CombiGrpSettingsInterface {
     if ($this->combiGrpSettings === NULL) {

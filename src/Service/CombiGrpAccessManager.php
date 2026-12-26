@@ -6,95 +6,51 @@ namespace Drupal\combi_grp\Service;
 
 use Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface;
 use Drupal\combi_grp\Contract\CombiGrpItemInterface;
-use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultAllowed;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Access\AccessResultNeutral;
+use Drupal\Core\Cache\CacheableDependencyInterface;
+use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
+use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Access\AccessResultAllowed;
-use Drupal\Core\Cache\CacheableDependencyInterface;
-use Drupal\Core\Entity\EntityPublishedInterface;
-use Drupal\user\EntityOwnerInterface;
-use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 
 /**
- *
+ * @SuppressWarnings(PHPMD.CamelCaseNamespace)
  */
 final readonly class CombiGrpAccessManager implements CombiGrpAccessManagerInterface {
 
   public function __construct(
     private EntityTypeManagerInterface $entityTypeManager,
+    private CombiGrpBundlePermissionEvaluator $bundlePermissionEvaluator,
   ) {}
 
   /**
    *
    */
   public function checkItemAccess(CombiGrpItemInterface $item, string $operation, AccountInterface $account): AccessResultInterface {
-    if ($account->hasPermission('bypass combi grp access') || $account->hasPermission('administer combi grp')) {
-      return AccessResult::allowed()->cachePerPermissions();
+    if ($this->hasGlobalAdminAccess($account)) {
+      return (new AccessResultAllowed())->cachePerPermissions();
     }
 
-    // 1. Check host entity access inheritance when attached to a saved host (e.g. Node).
-    $hostType = $item->getHostType();
-    $hostId = $item->getHostId();
-    if ($hostType !== '' && $hostId !== '' && $hostId !== '0' && $this->entityTypeManager->hasDefinition($hostType)) {
-      $host = $this->entityTypeManager->getStorage($hostType)->load($hostId);
-      if ($host !== NULL) {
-        $hostOp = in_array($operation, ['update', 'delete'], TRUE) ? 'update' : 'view';
-        $result = $host->access($hostOp, $account, TRUE);
-        if ($result instanceof RefinableCacheableDependencyInterface) {
-          $result->addCacheableDependency($item);
-        }
-        return $result;
-      }
+    $hostAccess = $this->checkHostInheritedAccess($item, $operation, $account);
+    if ($hostAccess !== NULL) {
+      return $hostAccess;
     }
 
-    // 2. Fallback standalone checks (e.g. during initial creation before host ID is assigned).
-    if ($operation === 'view') {
-      if ($item instanceof EntityPublishedInterface && !$item->isPublished()) {
-        return AccessResult::neutral()->addCacheableDependency($item);
-      }
-      return AccessResult::allowedIfHasPermission($account, 'view published combi grp items')
-        ->addCacheableDependency($item);
-    }
-
-    $bundle = $item->bundle();
-    $isOwner = $item instanceof EntityOwnerInterface && (int) $item->getOwnerId() === (int) $account->id();
-
-    if ($operation === 'update') {
-      if ($account->hasPermission("edit any $bundle combi grp")) {
-        return AccessResult::allowed()->cachePerPermissions();
-      }
-      if ($isOwner && $account->hasPermission("edit own $bundle combi grp")) {
-        return AccessResult::allowed()->cachePerPermissions()->cachePerUser()->addCacheableDependency($item);
-      }
-    }
-
-    if ($operation === 'delete') {
-      if ($account->hasPermission("delete any $bundle combi grp")) {
-        return AccessResult::allowed()->cachePerPermissions();
-      }
-      if ($isOwner && $account->hasPermission("delete own $bundle combi grp")) {
-        return AccessResult::allowed()->cachePerPermissions()->cachePerUser()->addCacheableDependency($item);
-      }
-    }
-
-    return AccessResult::neutral()->cachePerPermissions();
+    return $this->checkStandaloneItemAccess($item, $operation, $account);
   }
 
   /**
    *
    */
-  public function checkCreateAccess(AccountInterface $account, ?string $bundleId = NULL): AccessResultInterface {
-    if ($account->hasPermission('bypass combi grp access') || $account->hasPermission('administer combi grp')) {
-      return AccessResult::allowed()->cachePerPermissions();
+  public function checkCreateAccess(AccountInterface $account, ?string $bundle = NULL): AccessResultInterface {
+    assert($bundle === NULL || is_string($bundle));
+    if ($this->hasGlobalAdminAccess($account) || $account->hasPermission('create combi grp items')) {
+      return (new AccessResultAllowed())->cachePerPermissions();
     }
 
-    if ($bundleId !== NULL && $account->hasPermission("create $bundleId combi grp")) {
-      return AccessResult::allowed()->cachePerPermissions();
-    }
-
-    // Allow authenticated authors creating items inline on host entity forms.
-    return AccessResult::allowedIf($account->isAuthenticated())->cachePerUser();
+    return (new AccessResultNeutral())->cachePerPermissions();
   }
 
   /**
@@ -106,16 +62,35 @@ final readonly class CombiGrpAccessManager implements CombiGrpAccessManagerInter
     AccountInterface $account,
     ?CacheableDependencyInterface $bundleDependency = NULL,
   ): ?AccessResultInterface {
-    $bundleId = $item->bundle();
-    $result = match ($operation) {
-      'view' => $this->resolveBundleViewAccess($item, $bundleId, $account),
-      'update' => $this->resolveBundleOperationAccess($item, $bundleId, 'edit', $account),
-      'delete' => $this->resolveBundleOperationAccess($item, $bundleId, 'delete', $account),
-      default => NULL,
-    };
+    return $this->bundlePermissionEvaluator->evaluate($item, $operation, $account, $bundleDependency);
+  }
 
-    if ($result !== NULL && $bundleDependency !== NULL) {
-      $result->addCacheableDependency($bundleDependency);
+  /**
+   *
+   */
+  private function hasGlobalAdminAccess(AccountInterface $account): bool {
+    return $account->hasPermission('bypass combi grp access') || $account->hasPermission('administer combi grp');
+  }
+
+  /**
+   *
+   */
+  private function checkHostInheritedAccess(CombiGrpItemInterface $item, string $operation, AccountInterface $account): ?AccessResultInterface {
+    $hostType = $item->getHostType();
+    $hostId = $item->getHostId();
+    if ($hostType === '' || $hostId === '' || $hostId === '0' || !$this->entityTypeManager->hasDefinition($hostType)) {
+      return NULL;
+    }
+
+    $host = $this->entityTypeManager->getStorage($hostType)->load($hostId);
+    if ($host === NULL) {
+      return NULL;
+    }
+
+    $hostOp = in_array($operation, ['update', 'delete'], TRUE) ? 'update' : 'view';
+    $result = $host->access($hostOp, $account, TRUE);
+    if ($result instanceof RefinableCacheableDependencyInterface) {
+      $result->addCacheableDependency($item);
     }
 
     return $result;
@@ -124,41 +99,19 @@ final readonly class CombiGrpAccessManager implements CombiGrpAccessManagerInter
   /**
    *
    */
-  private function resolveBundleViewAccess(CombiGrpItemInterface $item, string $bundleId, AccountInterface $account): ?AccessResult {
-    if (!$account->hasPermission("view $bundleId combi grp")) {
-      return NULL;
-    }
-    if ($item instanceof EntityPublishedInterface && !$item->isPublished()) {
-      return NULL;
+  private function checkStandaloneItemAccess(CombiGrpItemInterface $item, string $operation, AccountInterface $account): AccessResultInterface {
+    if ($operation === 'view' && $account->hasPermission('view combi grp items')) {
+      $isPublished = !$item instanceof EntityPublishedInterface || $item->isPublished();
+      if ($isPublished) {
+        return (new AccessResultAllowed())->cachePerPermissions()->addCacheableDependency($item);
+      }
     }
 
-    return (new AccessResultAllowed())
-      ->cachePerPermissions()
-      ->addCacheableDependency($item);
-  }
-
-  /**
-   *
-   */
-  private function resolveBundleOperationAccess(
-    CombiGrpItemInterface $item,
-    string $bundleId,
-    string $verb,
-    AccountInterface $account,
-  ): ?AccessResult {
-    if ($account->hasPermission("$verb any $bundleId combi grp")) {
+    if (in_array($operation, ['update', 'delete'], TRUE) && $account->hasPermission('edit any combi grp items')) {
       return (new AccessResultAllowed())->cachePerPermissions();
     }
 
-    $isOwner = $item instanceof EntityOwnerInterface && (int) $item->getOwnerId() === (int) $account->id();
-    if ($isOwner && $account->hasPermission("$verb own $bundleId combi grp")) {
-      return (new AccessResultAllowed())
-        ->cachePerPermissions()
-        ->cachePerUser()
-        ->addCacheableDependency($item);
-    }
-
-    return NULL;
+    return (new AccessResultNeutral())->cachePerPermissions();
   }
 
 }

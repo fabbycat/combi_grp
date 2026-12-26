@@ -50,7 +50,7 @@ final class CombiGrpTypeNestedWidget extends CombiGrpWidgetBase {
       $configuration['field_definition'],
       $configuration['settings'],
       $configuration['third_party_settings'],
-      CombiGrpWidgetServices::fromContainer($container),
+      $container->get(CombiGrpWidgetServices::class),
       $container->get(CombiGrpTypeLevelResolverInterface::class),
     );
   }

@@ -40,9 +40,18 @@ interface CombiGrpTreeManagerInterface {
   public function getChildren(CombiGrpItemInterface $item): array;
 
   /**
+   * Returns peer sibling items for a given item (excluding the item itself).
+   *
    * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]
    */
-  public function getSiblings(CombiGrpItemInterface $item, bool $includeSelf = FALSE): array;
+  public function getSiblings(CombiGrpItemInterface $item): array;
+
+  /**
+   * Returns all sibling items under the same parent (including the item itself).
+   *
+   * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]
+   */
+  public function getAllSiblings(CombiGrpItemInterface $item): array;
 
   /**
    * Returns all descendant items below $item ordered by depth and weight.

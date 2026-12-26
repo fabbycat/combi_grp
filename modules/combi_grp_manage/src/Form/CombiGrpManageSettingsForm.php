@@ -133,7 +133,7 @@ final class CombiGrpManageSettingsForm extends CombiGrpSettingsFormBase {
    */
   private function buildIconsSection(): array {
     $visibleState = ['visible' => [':input[name="icons[enabled]"]' => ['checked' => TRUE]]];
-    $section = $this->buildDetailsGroup(new TranslatableMarkup('Icons'), TRUE, TRUE);
+    $section = $this->buildDetailsGroup(new TranslatableMarkup('Icons'), ['#tree' => TRUE]);
 
     $section['enabled'] = [
       '#type' => 'checkbox',

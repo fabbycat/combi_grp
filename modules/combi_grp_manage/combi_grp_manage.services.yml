@@ -6,3 +6,5 @@ services:
   Drupal\combi_grp_manage\Hook\CombiGrpManageEntityTypeHooks: ~
   Drupal\combi_grp_manage\Hook\CombiGrpManageFieldUiHooks: ~
   Drupal\combi_grp_manage\Hook\CombiGrpManageDisplayHooks: ~
+  Drupal\combi_grp_manage\Hook\CombiGrpManagePolicyHooks: ~
+

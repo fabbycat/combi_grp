@@ -79,9 +79,18 @@ interface CombiGrpItemInterface extends ContentEntityInterface, RevisionableInte
   public function getChildren(): array;
 
   /**
+   * Returns peer sibling items at the same level (excluding this item).
+   *
    * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]
    */
-  public function getSiblings(bool $includeSelf = FALSE): array;
+  public function getSiblings(): array;
+
+  /**
+   * Returns all sibling items under the same parent (including this item).
+   *
+   * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]
+   */
+  public function getAllSiblings(): array;
 
   /**
    * @return \Drupal\combi_grp\Contract\CombiGrpItemInterface[]

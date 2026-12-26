@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\combi_grp\Plugin\Field\FieldWidget;
 
 use Drupal\combi_grp\ValueObject\CombiGrpWidgetServices;
-use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\WidgetBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -37,7 +36,7 @@ abstract class CombiGrpWidgetBase extends WidgetBase {
       $configuration['field_definition'],
       $configuration['settings'],
       $configuration['third_party_settings'],
-      CombiGrpWidgetServices::fromContainer($container),
+      $container->get(CombiGrpWidgetServices::class),
     );
   }
 
@@ -74,8 +73,14 @@ abstract class CombiGrpWidgetBase extends WidgetBase {
    */
   public static function ajaxRefreshTree(array &$form, FormStateInterface $form_state): array {
     $trigger = $form_state->getTriggeringElement();
-    $parents = array_slice((array) ($trigger['#array_parents'] ?? []), 0, 3);
-    return NestedArray::getValue($form, $parents) ?? $form;
+    $current = $form;
+    foreach (array_slice((array) ($trigger['#array_parents'] ?? []), 0, 3) as $key) {
+      if (!is_array($current) || !array_key_exists($key, $current)) {
+        return $form;
+      }
+      $current = $current[$key];
+    }
+    return is_array($current) ? $current : $form;
   }
 
 }

@@ -51,7 +51,7 @@ final class CombiGrpTypeNestedFormatter extends CombiGrpFormatterBase {
       $configuration['label'],
       $configuration['view_mode'],
       $configuration['third_party_settings'],
-      CombiGrpFormatterServices::fromContainer($container),
+      $container->get(CombiGrpFormatterServices::class),
       $container->get(CombiGrpTypeLevelResolverInterface::class),
     );
   }

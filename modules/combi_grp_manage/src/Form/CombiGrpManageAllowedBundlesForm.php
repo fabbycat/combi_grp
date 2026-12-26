@@ -146,7 +146,11 @@ final class CombiGrpManageAllowedBundlesForm extends CombiGrpSettingsFormBase {
     $selected = $this->resolveBulkCheckboxSelection($formState, $checkboxParents, $options, $policy['bundles']);
 
     $isOpen = $policy['allow_all'] || $policy['allow_on_install'] || $policy['allow_on_create'] || $selected !== [];
-    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), $isOpen, TRUE);
+    $group = $this->buildDetailsGroup(new TranslatableMarkup('@label', ['@label' => $label]), [
+      '#open' => $isOpen,
+      '#tree' => TRUE,
+    ]);
+
     $group['#prefix'] = '<div id="' . $wrapperId . '">';
     $group['#suffix'] = '</div>';
     $group += $this->buildPolicyElements($entityTypeId, $policy);

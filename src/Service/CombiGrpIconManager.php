@@ -116,59 +116,88 @@ final readonly class CombiGrpIconManager implements CombiGrpIconManagerInterface
    *
    */
   public function validateAndNormalizeIconFile(FileInterface $file, string $bundleMachineName): array {
-    $errors = [];
     $uri = $file->getFileUri();
+    if (!is_string($uri) || $uri === '') {
+      return [new TranslatableMarkup('The selected Media item has no valid file URI.')];
+    }
+
     $extension = strtolower(pathinfo($uri, PATHINFO_EXTENSION));
-
-    $allowedExtensions = $this->settings->getAllowedIconExtensions();
-    if ($allowedExtensions !== [] && !in_array($extension, $allowedExtensions, TRUE)) {
-      $errors[] = (string) new TranslatableMarkup('Icon file extension .@ext is not allowed. Allowed types: @types.', [
-        '@ext' => $extension,
-        '@types' => implode(', ', $allowedExtensions),
-      ]);
-      return $errors;
-    }
-
-    if ($extension !== 'svg') {
-      $maxWidth = $this->settings->getIconMaxWidth();
-      $maxHeight = $this->settings->getIconMaxHeight();
-      $image = $this->imageFactory->get($uri);
-
-      if ($image->isValid()) {
-        if ($maxWidth > 0 && $image->getWidth() > $maxWidth) {
-          $errors[] = (string) new TranslatableMarkup('Icon width (@w px) exceeds the maximum allowed @max px.', [
-            '@w' => $image->getWidth(),
-            '@max' => $maxWidth,
-          ]);
-        }
-        if ($maxHeight > 0 && $image->getHeight() > $maxHeight) {
-          $errors[] = (string) new TranslatableMarkup('Icon height (@h px) exceeds the maximum allowed @max px.', [
-            '@h' => $image->getHeight(),
-            '@max' => $maxHeight,
-          ]);
-        }
-      }
-    }
-
+    $errors = $this->validateIconExtensionAndDimensions($uri, $extension);
     if ($errors !== []) {
       return $errors;
     }
 
+    return $this->relocateNormalizedIconFile($file, $uri, $extension, $bundleMachineName);
+  }
+
+  /**
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup[]
+   */
+  private function validateIconExtensionAndDimensions(string $uri, string $extension): array {
+    $allowed = $this->settings->getAllowedIconExtensions();
+    if ($allowed !== [] && !in_array($extension, $allowed, TRUE)) {
+      return [new TranslatableMarkup('The icon format ".@ext" is not allowed. Permitted formats: @list.', [
+        '@ext' => $extension,
+        '@list' => implode(', ', $allowed),
+      ])];
+    }
+
+    if ($extension === 'svg') {
+      return [];
+    }
+
+    $image = $this->imageFactory->get($uri);
+    if (!$image->isValid()) {
+      return [new TranslatableMarkup('The selected file is not a valid image.')];
+    }
+
+    return $this->checkDimensionBounds((int) $image->getWidth(), (int) $image->getHeight());
+  }
+
+  /**
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup[]
+   */
+  private function checkDimensionBounds(int $width, int $height): array {
+    $maxWidth = $this->settings->getIconMaxWidth();
+    $maxHeight = $this->settings->getIconMaxHeight();
+
+    if (($maxWidth > 0 && $width > $maxWidth) || ($maxHeight > 0 && $height > $maxHeight)) {
+      return [new TranslatableMarkup('Icon dimensions (@w×@h px) exceed the configured maximum (@mw×@mh px).', [
+        '@w' => $width,
+        '@h' => $height,
+        '@mw' => $maxWidth,
+        '@mh' => $maxHeight,
+      ])];
+    }
+
+    return [];
+  }
+
+  /**
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup[]
+   */
+  private function relocateNormalizedIconFile(
+    FileInterface $file,
+    string $uri,
+    string $extension,
+    string $bundleMachineName,
+  ): array {
     $directory = rtrim($this->settings->getIconUploadDirectory(), '/');
-    $this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
+    if (!$this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS)) {
+      return [new TranslatableMarkup('Unable to prepare the icon upload directory %dir.', ['%dir' => $directory])];
+    }
 
-    $prefix = $this->settings->getIconFilenamePrefix();
-    $suffix = $this->settings->getIconFilenameSuffix();
-    $targetFilename = $prefix . $bundleMachineName . $suffix . '.' . $extension;
-    $targetUri = $directory . '/' . $targetFilename;
+    $targetFilename = $this->settings->getIconFilenamePrefix()
+      . $bundleMachineName
+      . $this->settings->getIconFilenameSuffix()
+      . '.' . $extension;
+    $destination = $directory . '/' . $targetFilename;
 
-    if ($uri !== $targetUri) {
-      $movedUri = $this->fileSystem->move($uri, $targetUri, FileExists::Replace);
-      if (is_string($movedUri)) {
-        $file->setFileUri($movedUri);
-        $file->setFilename($targetFilename);
-        $file->save();
-      }
+    if ($uri !== $destination) {
+      $movedUri = $this->fileSystem->move($uri, $destination, FileExists::Replace);
+      $file->setFileUri($movedUri);
+      $file->setFilename($targetFilename);
+      $file->save();
     }
 
     return [];

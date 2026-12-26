@@ -16,11 +16,16 @@ use Drupal\combi_grp\ValueObject\CombiGrpTreeCoordinate;
  */
 trait CombiGrpItemTrait {
 
+  protected ?CombiGrpTreeManagerInterface $treeManager = NULL;
+
   /**
-   *
+   * @SuppressWarnings(PHPMD.StaticAccess)
    */
   protected function treeManager(): CombiGrpTreeManagerInterface {
-    return \Drupal::service(CombiGrpTreeManagerInterface::class);
+    if ($this->treeManager === NULL) {
+      $this->treeManager = \Drupal::service(CombiGrpTreeManagerInterface::class);
+    }
+    return $this->treeManager;
   }
 
   /**
@@ -71,8 +76,15 @@ trait CombiGrpItemTrait {
   /**
    *
    */
-  public function getSiblings(bool $includeSelf = FALSE): array {
-    return $this->treeManager()->getSiblings($this, $includeSelf);
+  public function getSiblings(): array {
+    return $this->treeManager()->getSiblings($this);
+  }
+
+  /**
+   *
+   */
+  public function getAllSiblings(): array {
+    return $this->treeManager()->getAllSiblings($this);
   }
 
   /**

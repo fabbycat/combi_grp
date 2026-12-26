@@ -200,7 +200,7 @@ final readonly class CombiGrpTokenResolver implements CombiGrpTokenResolverInter
    *
    */
   private function resolveAdjacentSibling(CombiGrpItemInterface $item, int $offset): ?CombiGrpItemInterface {
-    $allSiblings = $item->getSiblings(TRUE);
+    $allSiblings = $item->getAllSiblings();
     $currentVid = $item->getTreeRevisionId();
 
     foreach ($allSiblings as $index => $sibling) {

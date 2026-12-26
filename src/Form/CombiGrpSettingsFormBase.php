@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\combi_grp\Form;
 
 use Drupal\combi_grp\Contract\CombiGrpSettingsInterface;
-use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
@@ -58,15 +57,15 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
   }
 
   /**
-   *
+   * @param array<string, mixed> $overrides
    */
-  protected function buildDetailsGroup(TranslatableMarkup $title, bool $open = TRUE, bool $tree = FALSE): array {
+  protected function buildDetailsGroup(TranslatableMarkup $title, array $overrides = []): array {
     return [
       '#type' => 'details',
       '#title' => $title,
-      '#open' => $open,
-      '#tree' => $tree,
-    ];
+      '#open' => TRUE,
+      '#tree' => FALSE,
+    ] + $overrides;
   }
 
   /**
@@ -125,7 +124,7 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
     array $options,
     array $savedDefaults,
   ): array {
-    $userInput = NestedArray::getValue($formState->getUserInput(), $checkboxParents);
+    $userInput = self::readNestedValue($formState->getUserInput(), $checkboxParents);
     if (is_array($userInput)) {
       return array_values(array_map('strval', array_filter($userInput)));
     }
@@ -134,7 +133,11 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
   }
 
   /**
+   * Builds reusable "Select All" and "Deselect All" AJAX buttons for a checkboxes element.
    *
+   * @param string[] $groupParents
+   * @param string[] $checkboxParents
+   * @param string[] $optionKeys
    */
   protected function buildBulkCheckboxActions(
     string $uniqueSuffix,
@@ -142,13 +145,12 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
     array $checkboxParents,
     array $optionKeys,
     string $wrapperId,
-    bool $disabled = FALSE,
   ): array {
     $base = [
       '#type' => 'submit',
       '#submit' => [[static::class, 'bulkCheckboxToggleSubmit']],
       '#limit_validation_errors' => [],
-      '#disabled' => $disabled || $optionKeys === [],
+      '#disabled' => $optionKeys === [],
       '#combi_group_parents' => $groupParents,
       '#combi_checkbox_parents' => $checkboxParents,
       '#combi_option_keys' => $optionKeys,
@@ -183,7 +185,7 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
 
     $selected = !empty($trigger['#combi_select_all']) ? array_combine($optionKeys, $optionKeys) : [];
     $userInput = $form_state->getUserInput();
-    NestedArray::setValue($userInput, $checkboxParents, $selected);
+    self::writeNestedValue($userInput, $checkboxParents, $selected);
     $form_state->setUserInput($userInput);
     $form_state->setRebuild();
   }
@@ -194,7 +196,8 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
   public static function ajaxRefreshBulkWrapper(array &$form, FormStateInterface $form_state): array {
     $trigger = $form_state->getTriggeringElement();
     $groupParents = (array) ($trigger['#combi_group_parents'] ?? []);
-    return $groupParents !== [] ? (NestedArray::getValue($form, $groupParents) ?? $form) : $form;
+    $target = $groupParents !== [] ? self::readNestedValue($form, $groupParents) : NULL;
+    return is_array($target) ? $target : $form;
   }
 
   /**
@@ -209,5 +212,35 @@ abstract class CombiGrpSettingsFormBase extends ConfigFormBase {
    *
    */
   abstract protected function saveConfiguration(array $form, FormStateInterface $form_state): void;
+
+  /**
+   * @param array<string|int, mixed> $source
+   * @param array<int, string|int> $parents
+   */
+  private static function readNestedValue(array $source, array $parents): mixed {
+    $current = $source;
+    foreach ($parents as $key) {
+      if (!is_array($current) || !array_key_exists($key, $current)) {
+        return NULL;
+      }
+      $current = $current[$key];
+    }
+    return $current;
+  }
+
+  /**
+   * @param array<string|int, mixed> $target
+   * @param array<int, string|int> $parents
+   */
+  private static function writeNestedValue(array &$target, array $parents, mixed $value): void {
+    $current = &$target;
+    foreach ($parents as $key) {
+      if (!isset($current[$key]) || !is_array($current[$key])) {
+        $current[$key] = [];
+      }
+      $current = &$current[$key];
+    }
+    $current = $value;
+  }
 
 }
