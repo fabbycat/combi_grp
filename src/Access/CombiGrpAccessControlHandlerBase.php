@@ -14,6 +14,9 @@ use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Session\AccountInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ *
+ */
 class CombiGrpAccessControlHandlerBase extends EntityAccessControlHandler implements EntityHandlerInterface {
 
   public function __construct(
@@ -23,6 +26,9 @@ class CombiGrpAccessControlHandlerBase extends EntityAccessControlHandler implem
     parent::__construct($entity_type);
   }
 
+  /**
+   *
+   */
   public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type): static {
     return new static(
       $entity_type,
@@ -30,6 +36,9 @@ class CombiGrpAccessControlHandlerBase extends EntityAccessControlHandler implem
     );
   }
 
+  /**
+   *
+   */
   protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account): AccessResultInterface {
     if ($entity instanceof CombiGrpItemInterface) {
       return $this->accessManager->checkItemAccess($entity, $operation, $account);
@@ -37,7 +46,11 @@ class CombiGrpAccessControlHandlerBase extends EntityAccessControlHandler implem
     return parent::checkAccess($entity, $operation, $account);
   }
 
+  /**
+   *
+   */
   protected function checkCreateAccess(AccountInterface $account, array $context, $entity_bundle = NULL): AccessResultInterface {
+    assert(is_array($context));
     return $this->accessManager->checkCreateAccess($account, is_string($entity_bundle) ? $entity_bundle : NULL);
   }
 

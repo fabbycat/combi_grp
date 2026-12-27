@@ -10,7 +10,7 @@ use Drupal\combi_grp\Plugin\Field\FieldType\CombiGrpRefItem;
 use Drupal\combi_grp\ValueObject\CombiGrpRollupOptions;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
-use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\Core\Field\FieldItemInterface;
 
 /**
  *
@@ -102,41 +102,57 @@ final readonly class CombiGrpRollupExtractor implements CombiGrpRollupExtractorI
    */
   private function extractItemFieldsText(CombiGrpItemInterface $item, array $excludeFields): array {
     $texts = [];
-
-    foreach ($item->getFields(FALSE) as $fieldName => $fieldList) {
-      if (!$fieldList instanceof FieldItemListInterface || $fieldList->isEmpty()) {
-        continue;
-      }
-      if (in_array($fieldName, self::SKIP_BASE_FIELDS, TRUE) || in_array($fieldName, $excludeFields, TRUE)) {
-        continue;
-      }
-      if ($fieldList->getFieldDefinition()->isComputed()) {
+    foreach ($item->getFieldDefinitions() as $fieldName => $definition) {
+      $name = (string) $fieldName;
+      if (!$this->shouldExtractField($item, $name, $definition->getType(), $excludeFields)) {
         continue;
       }
 
-      foreach ($fieldList as $deltaItem) {
-        $mainProperty = $deltaItem::mainPropertyName();
-        $raw = $mainProperty !== NULL ? ($deltaItem->get($mainProperty)->getValue() ?? NULL) : NULL;
-
-        if (is_string($raw) && trim($raw) !== '') {
-          $cleaned = trim(preg_replace('/\s+/', ' ', strip_tags($raw)) ?? '');
-          if ($cleaned !== '') {
-            $texts[] = $cleaned;
-          }
-        }
-        elseif (is_scalar($raw) && !is_bool($raw)) {
-          $texts[] = (string) $raw;
-        }
-        elseif (isset($deltaItem->entity) && $deltaItem->entity instanceof FieldableEntityInterface) {
-          $label = (string) $deltaItem->entity->label();
-          if ($label !== '') {
-            $texts[] = $label;
-          }
+      foreach ($item->get($name) as $fieldItem) {
+        $text = $this->extractFieldItemText($fieldItem);
+        if ($text !== '') {
+          $texts[] = $text;
         }
       }
     }
 
     return $texts;
+  }
+
+  /**
+   * @param string[] $excludeFields
+   */
+  private function shouldExtractField(
+    CombiGrpItemInterface $item,
+    string $fieldName,
+    string $fieldType,
+    array $excludeFields,
+  ): bool {
+    if (in_array($fieldName, self::BASE_FIELDS, TRUE) || in_array($fieldName, $excludeFields, TRUE)) {
+      return FALSE;
+    }
+    if (str_starts_with($fieldType, 'combi_grp_ref') || !$item->hasField($fieldName)) {
+      return FALSE;
+    }
+
+    return !$item->get($fieldName)->isEmpty();
+  }
+
+  /**
+   *
+   */
+  private function extractFieldItemText(FieldItemInterface $fieldItem): string {
+    $mainProp = $fieldItem::mainPropertyName();
+    if ($mainProp === NULL) {
+      return '';
+    }
+
+    $raw = $fieldItem->get($mainProp)->getValue();
+    if (!is_scalar($raw)) {
+      return '';
+    }
+
+    return trim(preg_replace('/\s+/u', ' ', strip_tags((string) $raw)) ?? '');
   }
 
 }

@@ -25,6 +25,7 @@ final class CombiGrpRefDeriver extends DeriverBase implements ContainerDeriverIn
    *
    */
   public static function create(ContainerInterface $container, $base_plugin_id): static {
+    assert(is_string($base_plugin_id));
     return new static(
       $container->get(EventDispatcherInterface::class),
     );

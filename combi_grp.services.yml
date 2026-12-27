@@ -74,3 +74,5 @@ services:
   Drupal\combi_grp\Service\CombiGrpBundlePermissionEvaluator: ~
 
   Drupal\combi_grp\Service\CombiGrpTokenFieldEvaluator: ~
+
+  Drupal\combi_grp\Service\CombiGrpTreeStorage: ~

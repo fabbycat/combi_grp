@@ -147,6 +147,7 @@ class CombiGrpRefItem extends EntityReferenceItem {
    *
    */
   public function postSave($update): bool {
+    assert(is_bool($update));
     $host = $this->getEntity();
     $target = $this->entity;
 
