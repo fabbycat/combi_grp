@@ -23,7 +23,9 @@ interface CombiGrpTypeInterface extends ConfigEntityInterface {
   public function setDescription(string $description): static;
 
   /**
-   * @return array<int, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition>
+   * Returns all hierarchy level definitions keyed by machine name.
+   *
+   * @return array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition>
    */
   public function getLevels(): array;
 

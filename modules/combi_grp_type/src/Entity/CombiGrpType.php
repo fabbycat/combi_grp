@@ -65,7 +65,9 @@ final class CombiGrpType extends ConfigEntityBundleBase implements CombiGrpTypeI
   }
 
   /**
+   * Returns all hierarchy level definitions keyed by machine name.
    *
+   * @return array<string, \Drupal\combi_grp_type\ValueObject\CombiGrpTypeLevelDefinition>
    */
   public function getLevels(): array {
     $definitions = [];

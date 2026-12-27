@@ -12,6 +12,9 @@ use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\field_ui\FieldConfigListBuilder;
+use Drupal\Core\Field\FieldTypePluginManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -19,19 +22,40 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageFieldListBuilder extends FieldConfigListBuilder {
 
-  private CombiGrpTypeLevelResolverInterface $levelResolver;
-  private CombiGrpTreeBuilderInterface $treeBuilder;
-  private CombiGrpHierarchyTableHelperInterface $tableHelper;
+  protected CombiGrpTypeLevelResolverInterface $levelResolver;
+
+  protected CombiGrpHierarchyTableHelperInterface $tableHelper;
+
+  protected CombiGrpTreeBuilderInterface $treeBuilder;
+
+  public function __construct(
+    EntityTypeInterface $entity_type,
+    EntityTypeManagerInterface $entity_type_manager,
+    FieldTypePluginManagerInterface $field_type_manager,
+    EntityFieldManagerInterface $entity_field_manager,
+    CombiGrpTypeLevelResolverInterface $levelResolver,
+    CombiGrpHierarchyTableHelperInterface $tableHelper,
+    CombiGrpTreeBuilderInterface $treeBuilder,
+  ) {
+    parent::__construct($entity_type, $entity_type_manager, $field_type_manager, $entity_field_manager);
+    $this->levelResolver = $levelResolver;
+    $this->tableHelper = $tableHelper;
+    $this->treeBuilder = $treeBuilder;
+  }
 
   /**
    *
    */
-  public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type): static {
-    $instance = parent::createInstance($container, $entity_type);
-    $instance->levelResolver = $container->get(CombiGrpTypeLevelResolverInterface::class);
-    $instance->treeBuilder = $container->get(CombiGrpTreeBuilderInterface::class);
-    $instance->tableHelper = $container->get(CombiGrpHierarchyTableHelperInterface::class);
-    return $instance;
+  public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type) {
+    return new static(
+      $entity_type,
+      $container->get('entity_type.manager'),
+      $container->get('plugin.manager.field.field_type'),
+      $container->get('entity_field.manager'),
+      $container->get(CombiGrpTypeLevelResolverInterface::class),
+      $container->get(CombiGrpHierarchyTableHelperInterface::class),
+      $container->get(CombiGrpTreeBuilderInterface::class),
+    );
   }
 
   /**
