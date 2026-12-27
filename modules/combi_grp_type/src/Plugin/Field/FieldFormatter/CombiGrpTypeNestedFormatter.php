@@ -25,6 +25,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 )]
 final class CombiGrpTypeNestedFormatter extends CombiGrpFormatterBase {
 
+  protected CombiGrpTypeLevelResolverInterface $levelResolver;
+
   public function __construct(
     $plugin_id,
     $plugin_definition,
@@ -34,9 +36,10 @@ final class CombiGrpTypeNestedFormatter extends CombiGrpFormatterBase {
     $view_mode,
     array $third_party_settings,
     CombiGrpFormatterServices $combiServices,
-    private readonly CombiGrpTypeLevelResolverInterface $levelResolver,
+    CombiGrpTypeLevelResolverInterface $levelResolver,
   ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings, $combiServices);
+    $this->levelResolver = $levelResolver;
   }
 
   /**

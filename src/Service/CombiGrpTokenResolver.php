@@ -174,7 +174,8 @@ final readonly class CombiGrpTokenResolver implements CombiGrpTokenResolverInter
     return match ($hop) {
       'parent' => $item->getParentItem(),
       'root' => $this->treeManager->getRoot($item),
-      'first_child' => $item->getChildren()[0] ?? NULL,
+      'first_child' => ($children = $item->getChildren()) !== [] ? $children[0] : NULL,
+
       'last_child' => ($children = $item->getChildren()) !== [] ? $children[array_key_last($children)] : NULL,
       'prev_sibling' => $this->resolveAdjacentSibling($item, -1),
       'next_sibling' => $this->resolveAdjacentSibling($item, 1),

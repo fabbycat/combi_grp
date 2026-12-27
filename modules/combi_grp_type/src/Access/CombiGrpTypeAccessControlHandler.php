@@ -22,12 +22,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpTypeAccessControlHandler extends CombiGrpAccessControlHandlerBase {
 
+  protected EntityTypeManagerInterface $entityTypeManager;
+
   public function __construct(
     EntityTypeInterface $entity_type,
     CombiGrpAccessManagerInterface $accessManager,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
+    EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct($entity_type, $accessManager);
+    $this->entityTypeManager = $entityTypeManager;
   }
 
   /**

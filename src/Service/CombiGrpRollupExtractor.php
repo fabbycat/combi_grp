@@ -17,21 +17,22 @@ use Drupal\Core\Field\FieldItemInterface;
  */
 final readonly class CombiGrpRollupExtractor implements CombiGrpRollupExtractorInterface {
 
-  private const array SKIP_BASE_FIELDS = [
+  private const BASE_FIELDS = [
     'id',
-    'vid',
     'uuid',
+    'vid',
     'langcode',
     'type',
-    'uid',
-    'status',
-    'created',
-    'changed',
-    'revision_uid',
-    'revision_timestamp',
-    'revision_log',
+    'revision_created',
+    'revision_user',
+    'revision_log_message',
+    'revision_default',
     'revision_translation_affected',
     'default_langcode',
+    'status',
+    'uid',
+    'created',
+    'changed',
     'host_type',
     'host_id',
     'host_field_name',

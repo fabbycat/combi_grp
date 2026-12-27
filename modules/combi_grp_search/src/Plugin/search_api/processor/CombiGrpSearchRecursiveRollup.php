@@ -36,7 +36,7 @@ final class CombiGrpSearchRecursiveRollup extends ProcessorPluginBase implements
 
   private const string PROPERTY_NAME = 'combi_grp_rollup_text';
 
-  private CombiGrpRollupExtractorInterface $rollupExtractor;
+  protected CombiGrpRollupExtractorInterface $rollupExtractor;
 
   /**
    *

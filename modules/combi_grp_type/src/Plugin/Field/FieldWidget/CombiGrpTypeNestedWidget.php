@@ -17,6 +17,7 @@ use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\combi_grp\Plugin\Field\FieldType\CombiGrpRefItem;
 
 /**
  *
@@ -28,6 +29,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 )]
 final class CombiGrpTypeNestedWidget extends CombiGrpWidgetBase {
 
+  protected CombiGrpTypeLevelResolverInterface $levelResolver;
+
   public function __construct(
     $plugin_id,
     $plugin_definition,
@@ -35,9 +38,10 @@ final class CombiGrpTypeNestedWidget extends CombiGrpWidgetBase {
     array $settings,
     array $third_party_settings,
     CombiGrpWidgetServices $combiServices,
-    private readonly CombiGrpTypeLevelResolverInterface $levelResolver,
+    CombiGrpTypeLevelResolverInterface $levelResolver,
   ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $third_party_settings, $combiServices);
+    $this->levelResolver = $levelResolver;
   }
 
   /**
@@ -160,8 +164,10 @@ final class CombiGrpTypeNestedWidget extends CombiGrpWidgetBase {
       return $existing;
     }
 
-    $rootEntity = $items->get($delta)?->entity;
+    $fieldItem = $items->get($delta);
+    $rootEntity = $fieldItem instanceof CombiGrpRefItem ? $fieldItem->entity : NULL;
     if (!$rootEntity instanceof CombiGrpTypeEntityInterface) {
+
       /** @var \Drupal\combi_grp_type\Contract\CombiGrpTypeEntityInterface $rootEntity */
       $rootEntity = $this->combiServices->entityTypeManager->getStorage('combi_grp')->create([
         'type' => $bundle->id(),

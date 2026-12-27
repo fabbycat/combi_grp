@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-declare(strict_types=1);
-
 namespace Drupal\combi_grp_type\Service;
 
 use Drupal\combi_grp_type\CombiGrpTypeEvents;

@@ -78,7 +78,8 @@ final readonly class CombiGrpTokenFieldEvaluator {
     FieldItemInterface $deltaItem,
     array $remaining,
     ?BubbleableMetadata $bubbleableMetadata,
-  ): ?string {
+  ): string {
+
     if ($remaining === []) {
       $mainProp = $deltaItem::mainPropertyName();
       $value = $mainProp !== NULL ? $deltaItem->get($mainProp)->getValue() : $deltaItem->getString();
@@ -153,7 +154,7 @@ final readonly class CombiGrpTokenFieldEvaluator {
     array $remaining,
     callable $chainResolver,
     ?BubbleableMetadata $bubbleableMetadata,
-  ): ?string {
+  ): string {
     $separator = ($remaining[0] ?? '') === 'join' ? ($remaining[1] ?? ', ') : ', ';
     $subChain = ($remaining[0] ?? '') === 'join' ? implode(':', array_slice($remaining, 2)) : implode(':', $remaining);
 

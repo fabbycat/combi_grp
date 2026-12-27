@@ -20,10 +20,17 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageTypeForm extends BundleEntityFormBase {
 
+  protected CombiGrpIconManagerInterface $iconManager;
+
+  protected CombiGrpSettingsInterface $settings;
+
   public function __construct(
-    private readonly CombiGrpIconManagerInterface $iconManager,
-    private readonly CombiGrpSettingsInterface $settings,
-  ) {}
+    CombiGrpIconManagerInterface $iconManager,
+    CombiGrpSettingsInterface $settings,
+  ) {
+    $this->iconManager = $iconManager;
+    $this->settings = $settings;
+  }
 
   /**
    *

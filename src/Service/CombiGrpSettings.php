@@ -78,8 +78,7 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
    *
    */
   public function getAvailableToolkitIconExtensions(): array {
-    $toolkit = $this->imageToolkitManager->getDefaultToolkit();
-    $extensions = $toolkit !== FALSE ? $toolkit->getSupportedExtensions() : [];
+    $extensions = $this->imageToolkitManager->getDefaultToolkit()->getSupportedExtensions();
 
     // Include SVG alongside raster formats reported by the active image toolkit.
     $extensions[] = 'svg';
@@ -106,16 +105,19 @@ final readonly class CombiGrpSettings implements CombiGrpSettingsInterface {
    *
    */
   public function getAllowedIconExtensions(): array {
-    $available = array_keys($this->getAvailableToolkitIconExtensions());
     $configured = $this->getSetting('icons.allowed_extensions', []);
+    $supported = $this->imageToolkitManager->getDefaultToolkit()->getSupportedExtensions();
+
+    $supported[] = 'svg';
+    $supported = array_values(array_unique(array_map('strtolower', $supported)));
+    sort($supported);
 
     if (!is_array($configured) || $configured === []) {
-      return $available;
+      return $supported;
     }
 
-    // Intersect saved choices with currently supported toolkit formats.
-    $valid = array_values(array_intersect(array_map('strtolower', $configured), $available));
-    return $valid !== [] ? $valid : $available;
+    $filtered = array_values(array_intersect(array_map('strtolower', $configured), $supported));
+    return $filtered !== [] ? $filtered : $supported;
   }
 
   /**

@@ -10,7 +10,7 @@ use Drupal\combi_grp_type\Contract\CombiGrpTypeLevelResolverInterface;
 use Drupal\combi_grp_type\Contract\CombiGrpTypeQuotaValidatorInterface;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Field\FieldConfigInterface;
+use Drupal\field\FieldConfigInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\StringTranslation\TranslatableMarkup;

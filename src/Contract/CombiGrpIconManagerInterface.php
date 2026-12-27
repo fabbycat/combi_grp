@@ -33,8 +33,7 @@ interface CombiGrpIconManagerInterface {
    * Validates and normalizes an uploaded icon File entity against global icon settings
    * (storage path, prefix, suffix, allowed extensions, and max dimensions).
    *
-   * @return string[]
-   *   List of validation error messages (empty array if valid).
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup[]
    */
   public function validateAndNormalizeIconFile(FileInterface $file, string $bundleMachineName): array;
 

@@ -50,7 +50,6 @@ class CombiGrpAccessControlHandlerBase extends EntityAccessControlHandler implem
    *
    */
   protected function checkCreateAccess(AccountInterface $account, array $context, $entity_bundle = NULL): AccessResultInterface {
-    assert(is_array($context));
     return $this->accessManager->checkCreateAccess($account, is_string($entity_bundle) ? $entity_bundle : NULL);
   }
 

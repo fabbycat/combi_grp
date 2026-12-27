@@ -23,21 +23,31 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageAddSubgroupForm extends FormBase {
 
-  private ?CombiGrpTypeInterface $combiGrpType = NULL;
+  protected ?CombiGrpTypeInterface $combiGrpType = NULL;
+
+  protected CombiGrpSettingsInterface $settings;
+
+  protected CombiGrpTypeQuotaValidatorInterface $quotaValidator;
+
+  protected CombiGrpHierarchyTableHelperInterface $tableHelper;
 
   public function __construct(
-    private readonly CombiGrpTypeQuotaValidatorInterface $quotaValidator,
-    private readonly CombiGrpSettingsInterface $settings,
-    private readonly CombiGrpHierarchyTableHelperInterface $tableHelper,
-  ) {}
+    CombiGrpSettingsInterface $settings,
+    CombiGrpTypeQuotaValidatorInterface $quotaValidator,
+    CombiGrpHierarchyTableHelperInterface $tableHelper,
+  ) {
+    $this->settings = $settings;
+    $this->quotaValidator = $quotaValidator;
+    $this->tableHelper = $tableHelper;
+  }
 
   /**
    *
    */
   public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get(CombiGrpTypeQuotaValidatorInterface::class),
       $container->get(CombiGrpSettingsInterface::class),
+      $container->get(CombiGrpTypeQuotaValidatorInterface::class),
       $container->get(CombiGrpHierarchyTableHelperInterface::class),
     );
   }

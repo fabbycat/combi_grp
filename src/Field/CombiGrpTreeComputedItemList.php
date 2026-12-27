@@ -28,7 +28,7 @@ class CombiGrpTreeComputedItemList extends EntityReferenceFieldItemList {
       'ancestors' => $entity->getAncestors(),
       'parent' => ($parent = $entity->getParentItem()) ? [$parent] : [],
       'children' => $entity->getChildren(),
-      'siblings' => $entity->getSiblings(FALSE),
+      'siblings' => $entity->getSiblings(),
       'descendants' => $entity->getDescendants(),
       default => [],
     };

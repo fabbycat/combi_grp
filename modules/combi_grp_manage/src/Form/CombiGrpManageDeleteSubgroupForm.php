@@ -17,12 +17,17 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CombiGrpManageDeleteSubgroupForm extends ConfirmFormBase {
 
-  private ?CombiGrpTypeInterface $combiGrpType = NULL;
-  private string $subgroupName = '';
+  protected ?CombiGrpTypeInterface $combiGrpType = NULL;
+
+  protected string $subgroupName = '';
+
+  protected CombiGrpTreeBuilderInterface $treeBuilder;
 
   public function __construct(
-    private readonly CombiGrpTreeBuilderInterface $treeBuilder,
-  ) {}
+    CombiGrpTreeBuilderInterface $treeBuilder,
+  ) {
+    $this->treeBuilder = $treeBuilder;
+  }
 
   /**
    *

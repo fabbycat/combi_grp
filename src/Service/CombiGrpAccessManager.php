@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-declare(strict_types=1);
-
 namespace Drupal\combi_grp\Service;
 
 use Drupal\combi_grp\Contract\CombiGrpAccessManagerInterface;
@@ -47,7 +45,7 @@ final readonly class CombiGrpAccessManager implements CombiGrpAccessManagerInter
    *
    */
   public function checkCreateAccess(AccountInterface $account, ?string $bundle = NULL): AccessResultInterface {
-    assert($bundle === NULL || is_string($bundle));
+    (void) $bundle;
     if ($this->hasGlobalAdminAccess($account) || $account->hasPermission('create combi grp items')) {
       return (new AccessResultAllowed())->cachePerPermissions();
     }

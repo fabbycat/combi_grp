@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\combi_grp\Service;
 
-use Drupal\media\Plugin\media\source\Image;
-use Drupal\media\MediaTypeInterface;
 use Drupal\combi_grp\Contract\CombiGrpIconManagerInterface;
 use Drupal\combi_grp\Contract\CombiGrpSettingsInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -17,6 +15,7 @@ use Drupal\Core\Image\ImageFactory;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\file\FileInterface;
 use Drupal\media\MediaInterface;
+use Drupal\media\MediaTypeInterface;
 
 /**
  *
@@ -48,8 +47,10 @@ final readonly class CombiGrpIconManager implements CombiGrpIconManagerInterface
     }
 
     $imageBundles = [];
-    foreach ($this->entityTypeManager->getStorage('media_type')->loadMultiple() as $mediaType) {
-      if ($mediaType instanceof MediaTypeInterface && $mediaType->getSource() instanceof Image) {
+    /** @var \Drupal\media\MediaTypeInterface[] $mediaTypes */
+    $mediaTypes = $this->entityTypeManager->getStorage('media_type')->loadMultiple();
+    foreach ($mediaTypes as $mediaType) {
+      if ($mediaType->getSource()->getPluginId() === 'image') {
         $imageBundles[] = (string) $mediaType->id();
       }
     }
@@ -66,11 +67,16 @@ final readonly class CombiGrpIconManager implements CombiGrpIconManagerInterface
     }
 
     $media = $this->entityTypeManager->getStorage('media')->load($mediaId);
-    if (!$media instanceof MediaInterface || !$media->getSource() instanceof Image) {
+    if (!$media instanceof MediaInterface) {
       return NULL;
     }
 
-    $sourceField = $media->getSource()->getConfiguration()['source_field'] ?? NULL;
+    $mediaType = $media->bundle->entity;
+    if (!$mediaType instanceof MediaTypeInterface || $mediaType->getSource()->getPluginId() !== 'image') {
+      return NULL;
+    }
+
+    $sourceField = $mediaType->getSource()->getConfiguration()['source_field'] ?? NULL;
     if (!is_string($sourceField) || !$media->hasField($sourceField) || $media->get($sourceField)->isEmpty()) {
       return NULL;
     }
@@ -115,7 +121,12 @@ final readonly class CombiGrpIconManager implements CombiGrpIconManagerInterface
   /**
    *
    */
+
+  /**
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup[]
+   */
   public function validateAndNormalizeIconFile(FileInterface $file, string $bundleMachineName): array {
+
     $uri = $file->getFileUri();
     if (!is_string($uri) || $uri === '') {
       return [new TranslatableMarkup('The selected Media item has no valid file URI.')];

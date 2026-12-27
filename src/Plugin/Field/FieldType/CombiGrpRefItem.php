@@ -117,7 +117,7 @@ class CombiGrpRefItem extends EntityReferenceItem {
   }
 
   /**
-   *
+   * @property int|null $target_revision_id
    */
   public function preSave(): void {
     parent::preSave();

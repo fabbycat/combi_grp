@@ -12,7 +12,6 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\views\Attribute\ViewsField;
 use Drupal\views\Plugin\views\field\FieldPluginBase;
 use Drupal\views\ResultRow;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  *
@@ -20,15 +19,16 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 #[ViewsField('combi_grp_views_rollup_text')]
 final class CombiGrpViewsRollupText extends FieldPluginBase {
 
-  private CombiGrpRollupExtractorInterface $rollupExtractor;
+  protected CombiGrpRollupExtractorInterface $rollupExtractor;
 
-  /**
-   *
-   */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-    $instance->rollupExtractor = $container->get(CombiGrpRollupExtractorInterface::class);
-    return $instance;
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    CombiGrpRollupExtractorInterface $rollupExtractor,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+    $this->rollupExtractor = $rollupExtractor;
   }
 
   /**
