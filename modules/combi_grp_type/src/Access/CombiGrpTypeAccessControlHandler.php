@@ -18,7 +18,7 @@ use Drupal\Core\Session\AccountInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final class CombiGrpTypeAccessControlHandler extends CombiGrpAccessControlHandlerBase {
 

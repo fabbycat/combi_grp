@@ -8,7 +8,7 @@ use Drupal\combi_grp\Install\Schema;
 use Drupal\Core\Database\Connection;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final class CombiGrpTreeStorage {
 

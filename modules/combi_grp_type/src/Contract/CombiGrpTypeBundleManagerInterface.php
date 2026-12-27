@@ -8,7 +8,7 @@ use Drupal\combi_grp\ValueObject\CombiGrpFieldAttachmentOptions;
 use Drupal\Core\Field\FieldConfigInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 interface CombiGrpTypeBundleManagerInterface {
 

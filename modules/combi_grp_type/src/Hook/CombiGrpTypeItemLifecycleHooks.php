@@ -11,7 +11,7 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Entity\RevisionableStorageInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpTypeItemLifecycleHooks {
 

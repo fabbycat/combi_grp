@@ -11,7 +11,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionableStorageInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpTreeManager implements CombiGrpTreeManagerInterface {
 

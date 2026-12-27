@@ -13,7 +13,7 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpManagePolicyHooks {
 

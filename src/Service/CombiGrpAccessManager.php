@@ -18,7 +18,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpAccessManager implements CombiGrpAccessManagerInterface {
 

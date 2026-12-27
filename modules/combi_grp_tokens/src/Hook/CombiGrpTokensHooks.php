@@ -15,7 +15,7 @@ use Drupal\Core\Utility\Token;
 use Drupal\token\TokenEntityMapperInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpTokensHooks {
 

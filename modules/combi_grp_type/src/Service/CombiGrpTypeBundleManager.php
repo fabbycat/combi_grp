@@ -13,7 +13,7 @@ use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\field\FieldStorageConfigInterface;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpTypeBundleManager implements CombiGrpTypeBundleManagerInterface {
 

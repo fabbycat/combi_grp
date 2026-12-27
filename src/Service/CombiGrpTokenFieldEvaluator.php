@@ -10,7 +10,7 @@ use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 
 /**
- * @SuppressWarnings(PHPMD.CamelCaseNamespace)
+ *
  */
 final readonly class CombiGrpTokenFieldEvaluator {
 

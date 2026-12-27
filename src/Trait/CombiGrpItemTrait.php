@@ -19,7 +19,7 @@ trait CombiGrpItemTrait {
   protected ?CombiGrpTreeManagerInterface $treeManager = NULL;
 
   /**
-   * @SuppressWarnings(PHPMD.StaticAccess)
+   *
    */
   protected function treeManager(): CombiGrpTreeManagerInterface {
     if ($this->treeManager === NULL) {
